@@ -57,6 +57,14 @@ def main():
                                    mode="REFERENCE_RESEARCH" if args.reference else "EXPLORATORY",
                                    report=lambda name, count, seconds: print(f"{seconds:>6.2f}s  {name}  {count or ''}",
                                                                              flush=True))
+        if args.reference:
+            pointer = args.out / "reference.json"
+            try:
+                with pointer.open("x", encoding="utf-8") as file:
+                    json.dump({"run_id": folder.name}, file)
+                    file.write("\n")
+            except FileExistsError:
+                print(f"Reference pointer already exists at {pointer}.")
         print(folder)
     elif args.command in {"match", "features", "splits"}:
         bouts, fighters, _ = data.read_bouts(args.snapshot)

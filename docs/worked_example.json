@@ -1,0 +1,737 @@
+{
+  "run_id": "ufc-aaff0469ef0b55",
+  "bout": {
+    "bout_id": "32cc31b76b32ade1",
+    "event_id": "81ddc98fceb30086",
+    "event": "UFC Fight Night: Dern vs. Ribas 2",
+    "event_url": "http://ufcstats.com/event-details/81ddc98fceb30086",
+    "fight_date": "2025-01-11",
+    "location": "Las Vegas, Nevada, USA",
+    "bout_url": "http://ufcstats.com/fight-details/32cc31b76b32ade1",
+    "fighter_a": "Punahele Soriano",
+    "fighter_b": "Uros Medic",
+    "fighter_a_id": "64facb6cc564262d",
+    "fighter_b_id": "681399317dbf4701",
+    "identity_status": "verified",
+    "y": 1.0,
+    "official_result": "W/L",
+    "winner": "Punahele Soriano",
+    "result_status": "decisive",
+    "weight_class": "Welterweight",
+    "scheduled_rounds": 3.0,
+    "duration_seconds": 31.0,
+    "available_at": "2025-01-13T00:00:00+00:00",
+    "cutoff_utc": "2025-01-10T00:00:00+00:00",
+    "feature_version": "ufc-prior-bouts-v1",
+    "feature_id": "ufc-prior-bouts-v1/32cc31b76b32ade1/2025-01-10T00:00:00+00:00",
+    "feature_status": "eligible",
+    "a_experience": 8,
+    "a_record": 0.5,
+    "a_recent": 0.4,
+    "a_inactivity": 216.0,
+    "a_sig_landed_rate": 5.234546251644016,
+    "a_sig_absorbed_rate": 4.169224024550636,
+    "a_sig_accuracy": 0.5589887640449438,
+    "a_sig_defense": 0.48455284552845523,
+    "a_td_rate": 1.183691363437089,
+    "a_td_accuracy": 0.5,
+    "a_td_defense": 0.3793103448275862,
+    "a_sub_rate": 0.0,
+    "a_control_rate": 2.9526523454625164,
+    "a_elo": 1498.4911456520122,
+    "a_age": 32.13481454102411,
+    "a_reach": 72.0,
+    "a_height": 71.0,
+    "a_latest_bout_id": "393f9bc7b51791a6",
+    "a_latest_available_at": "2024-06-10T00:00:00+00:00",
+    "a_rated_outcomes": 8,
+    "a_win_credit": 4.0,
+    "a_stat_bouts": 8,
+    "a_fighter_url": "http://ufcstats.com/fighter-details/64facb6cc564262d",
+    "b_experience": 6,
+    "b_record": 0.625,
+    "b_recent": 0.6,
+    "b_inactivity": 258.0,
+    "b_sig_landed_rate": 4.984533804684048,
+    "b_sig_absorbed_rate": 3.3141847105612023,
+    "b_sig_accuracy": 0.5749235474006116,
+    "b_sig_defense": 0.571917808219178,
+    "b_td_rate": 0.3977021652673443,
+    "b_td_accuracy": 0.5,
+    "b_td_defense": 0.5555555555555556,
+    "b_sub_rate": 0.0,
+    "b_control_rate": 0.5700397702165269,
+    "b_elo": 1524.210853102079,
+    "b_age": 31.713176861947883,
+    "b_reach": 71.0,
+    "b_height": 73.0,
+    "b_latest_bout_id": "6ea77cb62aa2f276",
+    "b_latest_available_at": "2024-04-29T00:00:00+00:00",
+    "b_rated_outcomes": 6,
+    "b_win_credit": 4.0,
+    "b_stat_bouts": 6,
+    "b_fighter_url": "http://ufcstats.com/fighter-details/681399317dbf4701",
+    "experience_diff": 2,
+    "record_diff": -0.125,
+    "recent_diff": -0.19999999999999996,
+    "inactivity_diff": -42.0,
+    "sig_landed_rate_diff": 0.2500124469599676,
+    "sig_absorbed_rate_diff": 0.8550393139894337,
+    "sig_accuracy_diff": -0.01593478335566778,
+    "sig_defense_diff": -0.0873649626907228,
+    "td_rate_diff": 0.7859891981697447,
+    "td_accuracy_diff": 0.0,
+    "td_defense_diff": -0.1762452107279694,
+    "sub_rate_diff": 0.0,
+    "control_rate_diff": 2.3826125752459895,
+    "elo_diff": -25.719707450066835,
+    "age_diff": 0.4216376790762304,
+    "reach_diff": 1.0,
+    "height_diff": -2.0,
+    "weight_limit_context": 170.0,
+    "rounds_context": 3.0,
+    "missing_feature_count": 0,
+    "market_id": "516083",
+    "market_url": "https://polymarket.com/event/ufc-fight-night-dern-vs-ribas-2",
+    "question": "Soriano vs. Medic",
+    "rules": "This is a market on whether Punahele Soriano or Uros Medic will win their bout at UFC Fight Night scheduled for January 11, 2025, at the UFC Apex in Las Vegas, Nevada.\n\nIf Punahele Soriano is declared the winner of this bout, this market will resolve to “Soriano.”\n\nIf Uros Medic is declared the winner of this bout, this market will resolve to “Medic.”\n\nIf this fight is declared a draw, or if for any reason the match is not scored, postponed after January 25, 2025, 11:59 PM ET, or canceled, this market will resolve 50-50.\n\nThe Resolution source will be ESPN (https://www.espn.com/mma/fightcenter/_/id/600051441/league/ufc), however a consensus of credible reporting may be used.",
+    "condition_id": "0x8c549714391dcde6d82f995227633b056f40920b5943bd58b0bf2f300f2b244a",
+    "gamma_event_id": "15686",
+    "token_a": "84111702162609823793561982804128548590793661878286981755165489483660633404513",
+    "token_b": "40274868648517586102490469610146549085857253329586374142813933141294856647276",
+    "label_a": "Soriano",
+    "label_b": "Medic",
+    "payout_a": 1.0,
+    "payout_b": 0.0,
+    "price_a": 0.37,
+    "price_b": 0.63,
+    "quote_status": "paired",
+    "price_basis": "Data API v2 indicative history",
+    "date_evidence": "market schedule",
+    "gamma_raw_id": "d952a255ddaca3d79aa138afa5a497ec9b1c5caf60e70dc8aa71cc1e38f09c8b",
+    "schema_version": "v1",
+    "age_hours_a": 12.0,
+    "observed_a": "2025-01-09 12:00:00+00:00",
+    "fetched_a": "2026-12-07T05:08:34+00:00",
+    "resolution_seconds_a": 10800.0,
+    "quote_raw_id_a": "4be3a6dcfc56acc67e5ad1e2f42093079a1ad112533061dc531a7c2e809f181a",
+    "quote_status_a": "eligible",
+    "age_hours_b": 12.0,
+    "observed_b": "2025-01-09 12:00:00+00:00",
+    "fetched_b": "2026-12-07T05:08:20+00:00",
+    "resolution_seconds_b": 10800.0,
+    "quote_raw_id_b": "dd3e9629a8c99ea758de8a7b233f4068275ec0cb69d058ac9f63aeb390fd4d2f",
+    "quote_status_b": "eligible",
+    "market_probability_a": 0.37,
+    "partition": "test",
+    "model_type": "logistic",
+    "model_id": "ufc-aaff0469ef0b55/historical_oos/logistic",
+    "prediction_id": "ufc-aaff0469ef0b55/32cc31b76b32ade1/logistic",
+    "run_id": "ufc-aaff0469ef0b55",
+    "mode": "HISTORICAL_OOS",
+    "raw_probability_a": 0.42663820050372325,
+    "probability_a": 0.4149956266042798,
+    "probability_b": 0.5850043733957202,
+    "common_test": true
+  },
+  "calculation": {
+    "direct_probability_a": 0.4266382005037233,
+    "reversed_probability_b": 0.5733617994962767,
+    "raw_symmetric_probability_a": 0.42663820050372325,
+    "calibration_slope": 1.161616704317549,
+    "raw_log_odds_a": -0.2955805817406197,
+    "calibrated_probability_a": 0.4149956266042798,
+    "sensitivities": [
+      {
+        "feature": "elo_diff",
+        "probability_change_pp": -6.255659696954291
+      },
+      {
+        "feature": "sig_defense_diff",
+        "probability_change_pp": -2.1382082189385034
+      },
+      {
+        "feature": "sig_absorbed_rate_diff",
+        "probability_change_pp": -1.8145830760607218
+      },
+      {
+        "feature": "td_defense_diff",
+        "probability_change_pp": -1.2751648126865134
+      },
+      {
+        "feature": "td_rate_diff",
+        "probability_change_pp": 1.1813918102939025
+      },
+      {
+        "feature": "reach_diff",
+        "probability_change_pp": 0.9955417215449014
+      },
+      {
+        "feature": "age_diff",
+        "probability_change_pp": -0.7736134694095842
+      },
+      {
+        "feature": "recent_diff",
+        "probability_change_pp": 0.7027882966245458
+      },
+      {
+        "feature": "height_diff",
+        "probability_change_pp": 0.7007001650312594
+      },
+      {
+        "feature": "experience_diff",
+        "probability_change_pp": -0.3063347877165834
+      },
+      {
+        "feature": "sig_landed_rate_diff",
+        "probability_change_pp": 0.23878698400697784
+      },
+      {
+        "feature": "record_diff",
+        "probability_change_pp": 0.19734789873421255
+      },
+      {
+        "feature": "sig_accuracy_diff",
+        "probability_change_pp": -0.1959406741388836
+      },
+      {
+        "feature": "inactivity_diff",
+        "probability_change_pp": 0.17123643607201422
+      },
+      {
+        "feature": "control_rate_diff",
+        "probability_change_pp": 0.08887225543810495
+      },
+      {
+        "feature": "td_accuracy_diff",
+        "probability_change_pp": 0.0
+      },
+      {
+        "feature": "sub_rate_diff",
+        "probability_change_pp": 0.0
+      }
+    ],
+    "logistic_intercept": 8.289673841693679e-18,
+    "logistic_inputs": [
+      {
+        "feature": "experience_diff",
+        "transformed_x": 0.2964420782680341,
+        "coefficient": -0.03660422078673308,
+        "log_odds_contribution": -0.010851031283401128
+      },
+      {
+        "feature": "record_diff",
+        "transformed_x": -0.7969820412664221,
+        "coefficient": -0.008786604551122002,
+        "log_odds_contribution": 0.007002766030954048
+      },
+      {
+        "feature": "recent_diff",
+        "transformed_x": -0.592341665262815,
+        "coefficient": -0.042178121604810236,
+        "log_odds_contribution": 0.02498385878905081
+      },
+      {
+        "feature": "inactivity_diff",
+        "transformed_x": -0.1443383128328415,
+        "coefficient": -0.042093141765871527,
+        "log_odds_contribution": 0.00607565306431951
+      },
+      {
+        "feature": "sig_landed_rate_diff",
+        "transformed_x": 0.09252547630497615,
+        "coefficient": 0.09159053682757702,
+        "log_odds_contribution": 0.008474458045000023
+      },
+      {
+        "feature": "sig_absorbed_rate_diff",
+        "transformed_x": 0.3901448867797489,
+        "coefficient": -0.16395876522568864,
+        "log_odds_contribution": -0.06396767389552373
+      },
+      {
+        "feature": "sig_accuracy_diff",
+        "transformed_x": -0.11155825269258376,
+        "coefficient": 0.06223890118244088,
+        "log_odds_contribution": -0.00694326306541949
+      },
+      {
+        "feature": "sig_defense_diff",
+        "transformed_x": -0.6274026958022989,
+        "coefficient": 0.12002608281897385,
+        "log_odds_contribution": -0.07530468792721419
+      },
+      {
+        "feature": "td_rate_diff",
+        "transformed_x": 0.3044033543655746,
+        "coefficient": 0.1382183360932828,
+        "log_odds_contribution": 0.04207412514162365
+      },
+      {
+        "feature": "td_accuracy_diff",
+        "transformed_x": 0.0,
+        "coefficient": -0.04557871748470319,
+        "log_odds_contribution": -0.0
+      },
+      {
+        "feature": "td_defense_diff",
+        "transformed_x": -0.5680208211020186,
+        "coefficient": 0.07926853608592671,
+        "log_odds_contribution": -0.04502617895508308
+      },
+      {
+        "feature": "sub_rate_diff",
+        "transformed_x": 0.0,
+        "coefficient": -0.06200419857486611,
+        "log_odds_contribution": -0.0
+      },
+      {
+        "feature": "control_rate_diff",
+        "transformed_x": 0.6847585122528853,
+        "coefficient": 0.004603614283401129,
+        "log_odds_contribution": 0.0031523640676878895
+      },
+      {
+        "feature": "elo_diff",
+        "transformed_x": -0.8678273800712134,
+        "coefficient": 0.2514672794953789,
+        "log_odds_contribution": -0.21823019033811022
+      },
+      {
+        "feature": "age_diff",
+        "transformed_x": 0.08040510825845265,
+        "coefficient": -0.34028019038592977,
+        "log_odds_contribution": -0.027360265546187562
+      },
+      {
+        "feature": "reach_diff",
+        "transformed_x": 0.31813945585911196,
+        "coefficient": 0.11136641479320541,
+        "log_odds_contribution": 0.035430050603290526
+      },
+      {
+        "feature": "height_diff",
+        "transformed_x": -0.8003363846752704,
+        "coefficient": -0.031123704988746777,
+        "log_odds_contribution": 0.024909433528393272
+      },
+      {
+        "feature": "rounds_context",
+        "transformed_x": -0.3623028888894544,
+        "coefficient": -1.5591609333044318e-18,
+        "log_odds_contribution": 5.648885103797735e-19
+      },
+      {
+        "feature": "weight_limit_context",
+        "transformed_x": 0.0395363274661017,
+        "coefficient": -1.980061155939427e-16,
+        "log_odds_contribution": -7.828434626412905e-18
+      },
+      {
+        "feature": "missingindicator_experience_diff",
+        "transformed_x": 0.0,
+        "coefficient": 0.0,
+        "log_odds_contribution": 0.0
+      },
+      {
+        "feature": "missingindicator_record_diff",
+        "transformed_x": 0.0,
+        "coefficient": 0.0,
+        "log_odds_contribution": 0.0
+      },
+      {
+        "feature": "missingindicator_recent_diff",
+        "transformed_x": -0.055116081308763706,
+        "coefficient": 1.481540345769937e-17,
+        "log_odds_contribution": -8.165669815966974e-19
+      },
+      {
+        "feature": "missingindicator_inactivity_diff",
+        "transformed_x": 0.0,
+        "coefficient": 0.0,
+        "log_odds_contribution": 0.0
+      },
+      {
+        "feature": "missingindicator_sig_landed_rate_diff",
+        "transformed_x": 0.0,
+        "coefficient": 0.0,
+        "log_odds_contribution": 0.0
+      },
+      {
+        "feature": "missingindicator_sig_absorbed_rate_diff",
+        "transformed_x": 0.0,
+        "coefficient": 0.0,
+        "log_odds_contribution": 0.0
+      },
+      {
+        "feature": "missingindicator_sig_accuracy_diff",
+        "transformed_x": -0.04567816424641659,
+        "coefficient": 2.254379647367502e-17,
+        "log_odds_contribution": -1.0297592380623146e-18
+      },
+      {
+        "feature": "missingindicator_sig_defense_diff",
+        "transformed_x": -0.030778702596689005,
+        "coefficient": 9.289657601068852e-18,
+        "log_odds_contribution": -2.8592360852836963e-19
+      },
+      {
+        "feature": "missingindicator_td_rate_diff",
+        "transformed_x": 0.0,
+        "coefficient": 0.0,
+        "log_odds_contribution": 0.0
+      },
+      {
+        "feature": "missingindicator_td_accuracy_diff",
+        "transformed_x": -0.45768769043751,
+        "coefficient": 1.3961978807208243e-17,
+        "log_odds_contribution": -6.3902258342086015e-18
+      },
+      {
+        "feature": "missingindicator_td_defense_diff",
+        "transformed_x": -0.3985056534950474,
+        "coefficient": -5.169608399795683e-17,
+        "log_odds_contribution": 2.060118173674065e-17
+      },
+      {
+        "feature": "missingindicator_sub_rate_diff",
+        "transformed_x": 0.0,
+        "coefficient": 0.0,
+        "log_odds_contribution": 0.0
+      },
+      {
+        "feature": "missingindicator_control_rate_diff",
+        "transformed_x": -0.051546587411313044,
+        "coefficient": 4.295351231255001e-17,
+        "log_odds_contribution": -2.2141069770417704e-18
+      },
+      {
+        "feature": "missingindicator_elo_diff",
+        "transformed_x": 0.0,
+        "coefficient": 0.0,
+        "log_odds_contribution": 0.0
+      },
+      {
+        "feature": "missingindicator_age_diff",
+        "transformed_x": -0.05154658741131304,
+        "coefficient": -3.584322217466338e-17,
+        "log_odds_contribution": 1.8475957849293995e-18
+      },
+      {
+        "feature": "missingindicator_reach_diff",
+        "transformed_x": -0.2522298382080603,
+        "coefficient": -5.2253741662283974e-17,
+        "log_odds_contribution": 1.3179952805243666e-17
+      },
+      {
+        "feature": "missingindicator_height_diff",
+        "transformed_x": -0.013759441356006527,
+        "coefficient": -1.5547924364070087e-18,
+        "log_odds_contribution": 2.1393075349504744e-20
+      },
+      {
+        "feature": "missingindicator_rounds_context",
+        "transformed_x": 0.0,
+        "coefficient": 0.0,
+        "log_odds_contribution": 0.0
+      },
+      {
+        "feature": "missingindicator_weight_limit_context",
+        "transformed_x": -0.11837025097033152,
+        "coefficient": -1.7712206709544806e-17,
+        "log_odds_contribution": 2.0965983534472083e-18
+      }
+    ]
+  },
+  "decision": {
+    "prediction_id": "ufc-aaff0469ef0b55/32cc31b76b32ade1/logistic",
+    "bout_id": "32cc31b76b32ade1",
+    "event_id": "81ddc98fceb30086",
+    "fight_date": "2025-01-11",
+    "fighter_a": "Punahele Soriano",
+    "fighter_b": "Uros Medic",
+    "probability_a": 0.4149956266042798,
+    "price_a": 0.37,
+    "price_b": 0.63,
+    "token_a": "84111702162609823793561982804128548590793661878286981755165489483660633404513",
+    "token_b": "40274868648517586102490469610146549085857253329586374142813933141294856647276",
+    "quote_status": "paired",
+    "edge_a": 0.024995626604279803,
+    "edge_b": -0.06499562660427981,
+    "selected_side": "a",
+    "selected_fighter": "Punahele Soriano",
+    "selected_token": "84111702162609823793561982804128548590793661878286981755165489483660633404513",
+    "selected_probability": 0.4149956266042798,
+    "entry_price": 0.37,
+    "edge_after_cost": 0.024995626604279803,
+    "decision": "PASS",
+    "decision_reason": "net expected value below the threshold",
+    "budget": 100.0,
+    "threshold": 0.03,
+    "cost_per_share": 0.02,
+    "decision_id": "ufc-aaff0469ef0b55/32cc31b76b32ade1/logistic/0.03/0.02/100",
+    "market_id": "516083",
+    "payout_a": 1.0,
+    "payout_b": 0.0,
+    "resolution_status": "verified",
+    "gross_gap_pp": null,
+    "expected_net_per_share": null,
+    "all_in_entry": null,
+    "shares": null,
+    "entry_cost": null,
+    "entry_fees": null,
+    "exit_fees": null,
+    "initial_cash_outlay": null,
+    "expected_return": null,
+    "gross_profit": null,
+    "net_profit": null,
+    "payout_per_share": null,
+    "settlement_status": "pass",
+    "evidence_class": null
+  },
+  "pick_side": "b",
+  "pick_gap_pp": -4.49956266042798,
+  "pick_probability_model": 0.5850043733957202,
+  "pick_market_proxy": 0.63,
+  "brier_contribution": {
+    "model": 0.34223011689211924,
+    "market": 0.39690000000000003,
+    "gain": 0.05466988310788079
+  },
+  "model_card": {
+    "calibration": "Zero-intercept logistic slope on later symmetric raw predictions",
+    "calibration_cutoff": "2024-07-01T00:00:00+00:00",
+    "calibration_dates": [
+      "2024-01-13",
+      "2024-06-29"
+    ],
+    "calibration_rows": 217,
+    "calibration_slope": 1.161616704317549,
+    "common_test_bouts": 698,
+    "common_test_dates": [
+      "2025-01-11",
+      "2026-11-21"
+    ],
+    "feature_version": "ufc-prior-bouts-v1",
+    "features": [
+      "experience_diff",
+      "record_diff",
+      "recent_diff",
+      "inactivity_diff",
+      "sig_landed_rate_diff",
+      "sig_absorbed_rate_diff",
+      "sig_accuracy_diff",
+      "sig_defense_diff",
+      "td_rate_diff",
+      "td_accuracy_diff",
+      "td_defense_diff",
+      "sub_rate_diff",
+      "control_rate_diff",
+      "elo_diff",
+      "age_diff",
+      "reach_diff",
+      "height_diff",
+      "rounds_context",
+      "weight_limit_context"
+    ],
+    "intended_use": "Chronological statistics-only win forecasts",
+    "label": "Logistic regression",
+    "limitations": "UFC-only histories, date-only availability, retrospectively retrieved tape and results; win probabilities exclude an explicit draw model.",
+    "mode": "HISTORICAL_OOS",
+    "model_id": "ufc-aaff0469ef0b55/historical_oos/logistic",
+    "model_selection_dates": [
+      "2024-07-13",
+      "2024-12-14"
+    ],
+    "model_selection_rows": 204,
+    "model_type": "logistic",
+    "preprocessing": "Signed missing differences set to zero, context filled with training medians, all features use missing indicators. Logistic regression additionally standardizes.",
+    "seed": 42,
+    "selected_setting": 0.1,
+    "selection_log_loss": 0.6329250053239628,
+    "training_cutoff": "2023-12-18T00:00:00+00:00",
+    "training_dates": [
+      "2000-04-14",
+      "2023-12-16"
+    ],
+    "training_rows": 5283,
+    "tuning_scores": [
+      {
+        "fold_log_losses": [
+          0.6657439118628122,
+          0.6519114937811176
+        ],
+        "mean_log_loss": 0.6588277028219649,
+        "setting": 0.1
+      },
+      {
+        "fold_log_losses": [
+          0.6658866304128241,
+          0.6520194476260515
+        ],
+        "mean_log_loss": 0.6589530390194378,
+        "setting": 1.0
+      }
+    ]
+  },
+  "quote_requests": [
+    {
+      "url": "https://data-api.polymarket.com/v2/prices-history?token_id=40274868648517586102490469610146549085857253329586374142813933141294856647276&as_of=1736467199",
+      "status": 200,
+      "fetched_at": "2026-12-07T05:08:20+00:00",
+      "sha256": "3ba5224c9c3ae7e272650355c23158d84e19d3d9c99e7b3668a00bd7231aaa29",
+      "request_id": "dd3e9629a8c99ea758de8a7b233f4068275ec0cb69d058ac9f63aeb390fd4d2f",
+      "parameters": {
+        "token_id": "40274868648517586102490469610146549085857253329586374142813933141294856647276",
+        "as_of": 1736467199
+      },
+      "token_id": "40274868648517586102490469610146549085857253329586374142813933141294856647276",
+      "cutoff_epoch": 1736467200
+    },
+    {
+      "url": "https://data-api.polymarket.com/v2/prices-history?token_id=84111702162609823793561982804128548590793661878286981755165489483660633404513&as_of=1736467199",
+      "status": 200,
+      "fetched_at": "2026-12-07T05:08:34+00:00",
+      "sha256": "03468fbe921b38e341b6f9999a124b677a94027cc8778736a3fc3b0fe5dfa51f",
+      "request_id": "4be3a6dcfc56acc67e5ad1e2f42093079a1ad112533061dc531a7c2e809f181a",
+      "parameters": {
+        "token_id": "84111702162609823793561982804128548590793661878286981755165489483660633404513",
+        "as_of": 1736467199
+      },
+      "token_id": "84111702162609823793561982804128548590793661878286981755165489483660633404513",
+      "cutoff_epoch": 1736467200
+    }
+  ],
+  "first_settled_example": {
+    "prediction_id": "ufc-aaff0469ef0b55/a2a5809ed8a01b45/logistic",
+    "bout_id": "a2a5809ed8a01b45",
+    "event_id": "81ddc98fceb30086",
+    "fight_date": "2025-01-11",
+    "fighter_a": "Cesar Almeida",
+    "fighter_b": "Abdul Razak Alhassan",
+    "probability_a": 0.6185776267595903,
+    "price_a": 0.675,
+    "price_b": 0.325,
+    "token_a": "6981274599793334055895204374953548467701835152216185276287460826088217635644",
+    "token_b": "47391227330488516734494203295217518286864247295220195171459214458565907607069",
+    "quote_status": "paired",
+    "edge_a": -0.07642237324040978,
+    "edge_b": 0.036422373240409714,
+    "selected_side": "b",
+    "selected_fighter": "Abdul Razak Alhassan",
+    "selected_token": "47391227330488516734494203295217518286864247295220195171459214458565907607069",
+    "selected_probability": 0.38142237324040973,
+    "entry_price": 0.325,
+    "edge_after_cost": 0.036422373240409714,
+    "decision": "POSITION",
+    "decision_reason": "net expected value meets the threshold",
+    "budget": 100.0,
+    "threshold": 0.03,
+    "cost_per_share": 0.02,
+    "decision_id": "ufc-aaff0469ef0b55/a2a5809ed8a01b45/logistic/0.03/0.02/100",
+    "market_id": "516080",
+    "payout_a": 1.0,
+    "payout_b": 0.0,
+    "resolution_status": "verified",
+    "gross_gap_pp": 5.642237324040972,
+    "expected_net_per_share": 0.0364223732404097,
+    "all_in_entry": 0.34500000000000003,
+    "shares": 289.85507246376807,
+    "entry_cost": 94.20289855072463,
+    "entry_fees": 5.797101449275361,
+    "exit_fees": 0.0,
+    "initial_cash_outlay": 99.99999999999999,
+    "expected_return": 0.10557209634901361,
+    "gross_profit": -94.20289855072463,
+    "net_profit": -99.99999999999999,
+    "payout_per_share": 0.0,
+    "settlement_status": "settled",
+    "evidence_class": "indicative price with assumed flat entry friction"
+  },
+  "recent_source_bouts": {
+    "a": [
+      {
+        "bout_id": "393f9bc7b51791a6",
+        "fight_date": "2024-06-08",
+        "available_at": "2024-06-10T00:00:00+00:00",
+        "bout_url": "http://ufcstats.com/fight-details/393f9bc7b51791a6",
+        "winner": "Punahele Soriano",
+        "result_status": "decisive"
+      },
+      {
+        "bout_id": "02713b2d25f74d43",
+        "fight_date": "2023-12-02",
+        "available_at": "2023-12-04T00:00:00+00:00",
+        "bout_url": "http://ufcstats.com/fight-details/02713b2d25f74d43",
+        "winner": "Dustin Stoltzfus",
+        "result_status": "decisive"
+      },
+      {
+        "bout_id": "d4420be78065de03",
+        "fight_date": "2023-01-14",
+        "available_at": "2023-01-16T00:00:00+00:00",
+        "bout_url": "http://ufcstats.com/fight-details/d4420be78065de03",
+        "winner": "Roman Kopylov",
+        "result_status": "decisive"
+      },
+      {
+        "bout_id": "ebefe958473b3843",
+        "fight_date": "2022-07-16",
+        "available_at": "2022-07-18T00:00:00+00:00",
+        "bout_url": "http://ufcstats.com/fight-details/ebefe958473b3843",
+        "winner": "Punahele Soriano",
+        "result_status": "decisive"
+      },
+      {
+        "bout_id": "ace166f26c2ac2e8",
+        "fight_date": "2022-02-05",
+        "available_at": "2022-02-07T00:00:00+00:00",
+        "bout_url": "http://ufcstats.com/fight-details/ace166f26c2ac2e8",
+        "winner": "Nick Maximov",
+        "result_status": "decisive"
+      }
+    ],
+    "b": [
+      {
+        "bout_id": "6ea77cb62aa2f276",
+        "fight_date": "2024-04-27",
+        "available_at": "2024-04-29T00:00:00+00:00",
+        "bout_url": "http://ufcstats.com/fight-details/6ea77cb62aa2f276",
+        "winner": "Uros Medic",
+        "result_status": "decisive"
+      },
+      {
+        "bout_id": "b210b99d9c1c9196",
+        "fight_date": "2023-11-18",
+        "available_at": "2023-11-20T00:00:00+00:00",
+        "bout_url": "http://ufcstats.com/fight-details/b210b99d9c1c9196",
+        "winner": "Myktybek Orolbai",
+        "result_status": "decisive"
+      },
+      {
+        "bout_id": "3de326b65aa6245d",
+        "fight_date": "2023-07-29",
+        "available_at": "2023-07-31T00:00:00+00:00",
+        "bout_url": "http://ufcstats.com/fight-details/3de326b65aa6245d",
+        "winner": "Uros Medic",
+        "result_status": "decisive"
+      },
+      {
+        "bout_id": "534c07488396e124",
+        "fight_date": "2022-05-21",
+        "available_at": "2022-05-23T00:00:00+00:00",
+        "bout_url": "http://ufcstats.com/fight-details/534c07488396e124",
+        "winner": "Uros Medic",
+        "result_status": "decisive"
+      },
+      {
+        "bout_id": "7abc4520f63f2c06",
+        "fight_date": "2021-09-25",
+        "available_at": "2021-09-27T00:00:00+00:00",
+        "bout_url": "http://ufcstats.com/fight-details/7abc4520f63f2c06",
+        "winner": "Jalin Turner",
+        "result_status": "decisive"
+      }
+    ]
+  }
+}

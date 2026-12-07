@@ -76,20 +76,28 @@ def fight_evidence(row, archive, config, manifest, snapshot, explanation, ledger
 
 
 def reproduction_bundle(snapshot, run_path=None, extra_paths=()):
-    """Package vetted project code and the required frozen inputs with relative paths."""
+    """Package the selected inputs/run using the same layout as a clean checkout."""
     paths = [ROOT / name for name in ("app.py", "model_engine.py", "research_cli.py", "requirements.txt",
-             "research-requirements.txt", "Dockerfile", "README.md", "research/SOURCES.md",
+             "research-requirements.txt", "Dockerfile", "README.md", "pytest.ini", "research/SOURCES.md",
              "research/reference_config.json", "research/LICENSE-UFCStats-mirror.txt")]
     paths.extend(sorted((ROOT / "ufc_research").glob("*.py")))
     paths.extend(sorted((ROOT / "ui").glob("*.py")))
     paths.extend(sorted((ROOT / "docs").glob("*.md")))
     paths.extend(sorted((ROOT / "docs").glob("*.json")))
     paths.extend(sorted((ROOT / "scripts").glob("*.py")))
+    paths.extend(sorted((ROOT / "tests").glob("*.py")))
     paths.extend(sorted((ROOT / ".streamlit").glob("*.toml")))
-    paths.extend(sorted(path for path in snapshot.iterdir() if path.is_file()))
-    if run_path:
-        paths.extend(sorted(path for path in run_path.iterdir() if path.is_file()))
-        paths.append(run_path.parent / "reference.json")
     paths.extend(extra_paths)
-    return zip_bytes({str(Path(path).relative_to(ROOT)): Path(path).read_bytes()
-                      for path in paths if Path(path).is_file()})
+    files = {str(Path(path).resolve().relative_to(ROOT)): Path(path).read_bytes()
+             for path in paths if Path(path).is_file()}
+    for path in sorted(Path(snapshot).iterdir()):
+        if path.is_file():
+            files[f"research/public_snapshot/{path.name}"] = path.read_bytes()
+    if run_path:
+        folder = Path(run_path)
+        for path in sorted(folder.iterdir()):
+            if path.is_file():
+                files[f"research/runs/{folder.name}/{path.name}"] = path.read_bytes()
+        files["research/runs/reference.json"] = json_bytes({"run_id": folder.name})
+        files["research/reference_config.json"] = (folder / "config.json").read_bytes()
+    return zip_bytes(files)
