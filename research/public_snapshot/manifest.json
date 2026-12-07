@@ -1,0 +1,15 @@
+{
+  "snapshot_id": "public-72830f6ae54d",
+  "created_at": "2026-12-07T05:08:39+00:00",
+  "ufcstats_mirror_revision": "35c0f2295ca3988d81a88d09fb6a0946b1b3e5f1",
+  "files": {
+    "api_schema.jsonl.gz": "b343056a40d24045f5029f3204c16009c524506e3883354fd3ec2d9bee21f585",
+    "gamma.jsonl.gz": "d10c8342339d71f42a8287ea5aa307bd7868d236f7284d0e3d2ff053ba1deec8",
+    "history.jsonl.gz": "93330d18a61bb86f90fb306d95c8c327e3d463d9a5cd835a254c5cdfa344721f",
+    "ufc_event_details.csv.gz": "37608d869f6aa102debbf102ec291864d5d35857be1d3aa03bf40b9aef314bc9",
+    "ufc_fight_results.csv.gz": "20b6be316d230470443559b4b771d83a822f4bc8e6e54f057871e3a5f6e89a03",
+    "ufc_fight_stats.csv.gz": "e178246c54aad0c8a010c819e2e918b7565a8c8d55ae9b82bd549c55b0bd197b",
+    "ufc_fighter_tott.csv.gz": "17679de41603328273d19a726a5886a4c6592c08b6b126e5263bbd376c05d488",
+    "ufc_requests.json": "64448cd3aafad3af4f534d7bb35c4117d111d26efb9fe4a351b4627d6282529f"
+  }
+}

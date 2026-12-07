@@ -1,0 +1,34 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/Greco1899/scrape_ufc_stats/35c0f2295ca3988d81a88d09fb6a0946b1b3e5f1/ufc_event_details.csv",
+    "status": 200,
+    "fetched_at": "2026-12-07T04:42:48+00:00",
+    "sha256": "a9a39f9f23798ec2f175576e4bb1e2f89e621c13a6325c7b160448a36a013925",
+    "request_id": "f67435a7e4d10f430fddb3f8e277fc211f616c14dc0e38908d4a3cea36681753",
+    "parameters": {}
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Greco1899/scrape_ufc_stats/35c0f2295ca3988d81a88d09fb6a0946b1b3e5f1/ufc_fight_results.csv",
+    "status": 200,
+    "fetched_at": "2026-12-07T04:42:48+00:00",
+    "sha256": "22a60bbabeb7d94fb458b51f36824bb52b227f2905ca438dabc4ed9f1eb5e33b",
+    "request_id": "cf21516077df6e5ad32350f43597f8bffd5e013e4e5f5c269e6f8efc70e2ea82",
+    "parameters": {}
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Greco1899/scrape_ufc_stats/35c0f2295ca3988d81a88d09fb6a0946b1b3e5f1/ufc_fight_stats.csv",
+    "status": 200,
+    "fetched_at": "2026-12-07T04:42:48+00:00",
+    "sha256": "4ddcda763e61878f1bd6a5cd13878b78e6fa3c99bf5274d71874e250c3d19a0c",
+    "request_id": "fe21811357edaa321feedb15dd97a3ce045b4aea386c9cc18faf0815fe8d7954",
+    "parameters": {}
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Greco1899/scrape_ufc_stats/35c0f2295ca3988d81a88d09fb6a0946b1b3e5f1/ufc_fighter_tott.csv",
+    "status": 200,
+    "fetched_at": "2026-12-07T04:42:48+00:00",
+    "sha256": "d8d0a75556a86a18b236916fc67bb581385f7c72361ac3e83ade6a121c362fdc",
+    "request_id": "f46fb322cc9c6d3274056c4fa9a89eda228f533bbaeca1b188a565275e9916c7",
+    "parameters": {}
+  }
+]
