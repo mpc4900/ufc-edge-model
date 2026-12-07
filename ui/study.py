@@ -6,25 +6,21 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from ufc_research.context_study import BLEND
 from ufc_research.finance import market_resolutions, return_metrics, settle_positions
-from ufc_research.model_upgrade import REFERENCE_MODEL
 from ufc_research.models import MODEL_LABELS
 from ufc_research.runs import HYPOTHESIS
-from ufc_research.sizing import DEFAULT_WIN_FLOOR, select_replay_positions
+from ufc_research.sizing import DEFAULT_WIN_FLOOR, EXPERIENCE_RULE, select_replay_positions
 from ufc_research.sources import ROOT
-from ui.context_research import get_context
 from ui.dashboard import event_choices
 from ui.diagnostics import calibration_diagnostic, earlier_backtest, logistic_coefficients
 from ui.scoreboard import UFC_334
-from ui.research_lab import render_sizing, sizing_method_note
+from ui.research_lab import reference_sizing, render_sizing, sizing_method_note
 from ui.shared import display_table, dollars, download_csv, navigate, page_heading, page_url, pct, pp, source_link
 
 MODEL_NAMES = {"market": "Polymarket", **MODEL_LABELS}
 EQUITY = "#a72b39"
 BLUE = "#255d97"
 PUBLISHED = "Published reference"
-MATCHED_REFERENCE = "Published forecast · same fights"
 
 
 def calibration_chart(frame):
@@ -72,16 +68,11 @@ def results_page(run, models):
 
 
 def returns_view(run):
-    strategy = st.selectbox("Paper strategy", [BLEND, PUBLISHED], key="backtest_return_strategy")
-    if strategy == BLEND:
-        try:
-            context = get_context(run)
-        except (OSError, ValueError) as error:
-            st.info(f"The market blend is unavailable for this run. {error}")
-        else:
-            blend_returns(run, context)
-            return
-    published_returns(run)
+    strategy = st.selectbox("Paper strategy", [EXPERIENCE_RULE, PUBLISHED], key="backtest_return_strategy")
+    if strategy == EXPERIENCE_RULE:
+        experience_returns(run)
+    else:
+        published_returns(run)
 
 
 def return_headline(summary):
@@ -102,7 +93,7 @@ def paper_curve(ledger):
     path = daily.unstack(fill_value=0).sort_index().cumsum().reset_index()
     path["fight_date"] = pd.to_datetime(path["fight_date"])
     plot = path.melt(id_vars="fight_date", var_name="Strategy", value_name="Cumulative P&L")
-    palette = {BLEND: "#087052", MATCHED_REFERENCE: EQUITY, PUBLISHED: EQUITY}
+    palette = {EXPERIENCE_RULE: "#087052", "Flat stake": EQUITY, PUBLISHED: EQUITY}
     labels = [label for label in palette if label in path]
     comparison = alt.Chart(plot).mark_line(strokeWidth=3).encode(
         x=alt.X("fight_date:T", title=None, axis=alt.Axis(format="%b %Y")),
@@ -116,26 +107,30 @@ def paper_curve(ledger):
     st.altair_chart((zero + comparison).properties(height=310).configure_view(stroke=None), width="stretch")
 
 
-def blend_returns(run, context):
-    flat = context["paper"].loc[context["paper"]["strategy"].eq("Flat stake")].set_index("forecast")
-    blend, baseline = flat.loc[BLEND], flat.loc[REFERENCE_MODEL]
-    budget = run["config"]["cash_budget"]
-    common = context["comparison"].loc[context["comparison"]["common_test"]]
-    st.caption(f"{dollars(budget)} flat stakes · {len(common):,} matched fights on {common['event_id'].nunique()} cards · "
-               f"{common['fight_date'].min()} through {common['fight_date'].max()}")
-    return_headline(blend)
-    st.subheader("Cumulative profit and loss")
-    st.write(f"The published forecast finished **{dollars(baseline['net_profit'])}** using the same fights and stake rule. "
-             f"The blend’s 95% return interval was **{pct(blend['ci_low'], 2)} to {pct(blend['ci_high'], 2)}**.")
-    ledger = context["ledger"]
-    flat_comparison = ledger.loc[ledger["strategy"].eq("Flat stake") & ledger["forecast"].isin([BLEND, REFERENCE_MODEL])]
-    paper_curve(flat_comparison.assign(Strategy=flat_comparison["forecast"].replace({REFERENCE_MODEL: MATCHED_REFERENCE})))
-    cost = run["config"]["cost_per_share"]
-    threshold = run["metrics"]["protocol"]["threshold"]
-    st.caption(f"{dollars(cost)}/share assumed cost · {dollars(threshold)}/share minimum net EV · 0% win-chance floor. "
-               "Each forecast qualifies its own bets.")
+def experience_returns(run):
     run_id = run["manifest"]["run_id"]
-    st.markdown(f"[See the strategy table and factors]({page_url('factors', run=run_id)}#paper-betting)")
+    config = run["config"]
+    threshold = run["metrics"]["protocol"]["threshold"]
+    budget, cost = config["cash_budget"], config["cost_per_share"]
+    summary, ledger, _ = reference_sizing(
+        run, run_id, flat_stake=budget, threshold=threshold, entry_cost=cost, rules=("Flat stake", EXPERIENCE_RULE)
+    )
+    results = summary.set_index("sizing_rule")
+    baseline, experience = results.loc["Flat stake"], results.loc[EXPERIENCE_RULE]
+    st.caption(f"Original model · {int(experience['active_cards']):,} cards with settled bets · Same picks and prices as flat stakes")
+    return_headline(experience)
+    st.write("Use the smaller of the two fighters’ prior UFC bout counts with recorded stats. Before caps, "
+             f"2 bouts gives a **{dollars(.70 * budget)}** stake, 5 gives **{dollars(budget)}**, "
+             f"and 10 or more gives **{dollars(1.50 * budget)}**.")
+    st.subheader("Cumulative profit and loss")
+    st.write(f"Flat stakes finished at **{dollars(baseline['net_profit'])}** on "
+             f"**{dollars(baseline['initial_cash_outlay'])}** in settled stakes.")
+    paper_curve(ledger.rename(columns={"sizing_rule": "Strategy"}))
+    interval = return_metrics(ledger.loc[ledger["sizing_rule"].eq(EXPERIENCE_RULE)], config)
+    if pd.notna(interval["ci_low"]):
+        st.caption(f"Experience-weighted 95% return interval · {pct(interval['ci_low'], 2)} to {pct(interval['ci_high'], 2)}.")
+    st.caption(f"{dollars(cost)}/share assumed cost · {dollars(threshold)}/share minimum net EV · 0% win-chance floor.")
+    st.markdown(f"[Adjust sizing and inspect prior-bout counts]({page_url('results', run=run_id, view='sizing')})")
 
 
 def published_returns(run):

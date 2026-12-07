@@ -62,8 +62,12 @@ official futures available reports the source/schedule reason.
 
 Open [Model research](http://127.0.0.1:8501/?page=factors) for the added
 pre-UFC records, venue history and fight-week source audit. Compare the
-context regression and a fixed market blend with Polymarket, the published
-forecast and a fair coin. Run both experiments offline from the bundled data.
+context regression with Polymarket, the published forecast and a fair coin.
+Run both experiments offline from the bundled data.
+
+[Backtest](http://127.0.0.1:8501/?page=results) compares experience-weighted
+and flat stakes on the original model. Experience weighting uses the smaller
+of the two fighters' prior UFC bout counts with recorded stats.
 
 ```bash
 python -m ufc_research.context_study

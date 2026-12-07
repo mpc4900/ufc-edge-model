@@ -5,7 +5,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.special import expit, logit
 from sklearn.metrics import log_loss
 
 from ufc_research.extended_features import CAREER, MATCHUP, OPPOSITION, build_extended_features
@@ -31,8 +30,6 @@ FOLD_YEARS = 4
 REFERENCE_MODEL = "Reference logistic regression"
 MARKET = "Polymarket"
 STATS = "Tuned stats regression"
-MARKET_CALIBRATED = "Recalibrated Polymarket"
-HYBRID = "Market blend candidate"
 
 
 def upgrade_identity(run):
@@ -68,7 +65,7 @@ def rolling_models(data, test_start, test_cutoff, feature_groups=FEATURE_GROUPS)
     if len(folds) < 2:
         raise ValueError("The upgrade needs at least two populated pre-test validation years.")
     earlier = pd.concat([rows for _, rows, _ in folds])
-    candidates, predictions = [], []
+    candidates = []
     for group, terms in feature_groups.items():
         for years in WINDOWS:
             for regularization in REGULARIZATION:
@@ -82,36 +79,7 @@ def rolling_models(data, test_start, test_cutoff, feature_groups=FEATURE_GROUPS)
                 forecast = np.concatenate(fold_predictions)
                 card["log_loss"] = log_loss(earlier["y"], forecast, labels=[0, 1])
                 candidates.append(card)
-                predictions.append(forecast)
-    ranked = pd.DataFrame(candidates).sort_values("log_loss", kind="stable")
-    earlier = earlier.assign(stats_probability=predictions[ranked.index[0]])
-    return ranked, earlier
-
-
-def market_probability(market, stats, slope, weight):
-    """Blend the two pre-fight log odds, with a temperature fitted only on earlier quotes."""
-    market_score = logit(np.clip(market, 1e-6, 1 - 1e-6))
-    if weight == 0:
-        return expit(slope * market_score)
-    stats_score = logit(np.clip(stats, 1e-6, 1 - 1e-6))
-    return expit(slope * ((1 - weight) * market_score + weight * stats_score))
-
-
-def choose_market_models(earlier):
-    """Limit the search because there are few earlier paired Polymarket prices."""
-    quoted = earlier.dropna(subset=["market_probability_a"])
-    if len(quoted) < 20 or quoted["y"].nunique() < 2:
-        return (1.0, 0.0), (1.0, 0.0), len(quoted), pd.DataFrame()
-    rows = []
-    for slope in (1.0, .8, 1.2):
-        for weight in (0.0, .15, .30, .50):
-            probability = market_probability(quoted["market_probability_a"], quoted["stats_probability"], slope, weight)
-            rows.append({"slope": slope, "stats_weight": weight,
-                         "log_loss": log_loss(quoted["y"], probability, labels=[0, 1])})
-    grid = pd.DataFrame(rows).sort_values("log_loss", kind="stable")
-    market = grid.loc[grid["stats_weight"].eq(0)].iloc[0]
-    hybrid = grid.iloc[0]
-    return (market["slope"], 0.0), (hybrid["slope"], hybrid["stats_weight"]), len(quoted), grid
+    return pd.DataFrame(candidates).sort_values("log_loss", kind="stable"), earlier
 
 
 def paired_losses(common, models, config):
@@ -122,8 +90,7 @@ def paired_losses(common, models, config):
         probability = common[model].to_numpy()
         log_losses[model] = -np.log(np.clip(np.where(y == 1, probability, 1 - probability), 1e-15, 1))
         is_correct[model] = ((probability >= 0.5) == y).astype(float)
-    pairs = [(STATS, REFERENCE_MODEL), (STATS, ORIGINAL_INPUTS), (STATS, MARKET),
-             (HYBRID, MARKET), (HYBRID, MARKET_CALIBRATED)]
+    pairs = [(STATS, REFERENCE_MODEL), (STATS, ORIGINAL_INPUTS), (STATS, MARKET)]
     rows = []
     for candidate, benchmark in pairs:
         difference = log_losses[candidate] - log_losses[benchmark]
@@ -172,7 +139,6 @@ def run_model_upgrade(run):
     extended = build_extended_features(run["bouts"], study_rows)
     earlier = extended.loc[extended["available_at"].lt(test_cutoff)].sort_values(["fight_date", "bout_id"])
     search, validation = rolling_models(earlier, config["test_start"], test_cutoff)
-    market_settings, hybrid_settings, quote_count, market_search = choose_market_models(validation)
     inputs = extended.set_index("bout_id").loc[reference["bout_id"]]
     market = reference["market_probability_a"].to_numpy()
     selected = search.iloc[0]
@@ -190,11 +156,7 @@ def run_model_upgrade(run):
         trained[choice.group] = len(train), train["fight_date"].min(), train["fight_date"].max()
 
     stats = stats_by_group[selected["group"]]
-    hybrid = market_probability(market, stats, *hybrid_settings)
-    probabilities = {
-        STATS: stats, REFERENCE_MODEL: reference["probability_a"].to_numpy(), MARKET: market,
-        MARKET_CALIBRATED: market_probability(market, stats, *market_settings), HYBRID: hybrid,
-    }
+    probabilities = {STATS: stats, REFERENCE_MODEL: reference["probability_a"].to_numpy(), MARKET: market}
     test = reference[["bout_id", "event_id", "fight_date", "cutoff_utc", "fighter_a", "fighter_b", "y",
                       "feature_id", "quote_raw_id_a", "quote_raw_id_b", "observed_a", "observed_b", "common_test"]].copy()
     test["experiment_id"] = identity["experiment_id"]
@@ -212,12 +174,10 @@ def run_model_upgrade(run):
         {"group": name, **score_predictions(common["y"].to_numpy(dtype=int), common[name].to_numpy())}
         for name in stats_by_group
     ])
-    forecasts = {STATS: as_forecasts(reference, stats, identity["experiment_id"], "tuned-stats"),
-                 HYBRID: as_forecasts(reference, hybrid, identity["experiment_id"], "market-plus-stats")}
+    forecasts = {STATS: as_forecasts(reference, stats, identity["experiment_id"], "tuned-stats")}
     return {
         "identity": identity, "selected": selected.to_dict(), "scores": scores, "group_scores": group_scores,
-        "search": search, "training": trained, "development_fights": len(validation), "quoted_development": quote_count,
-        "market_settings": market_settings, "hybrid_settings": hybrid_settings, "market_search": market_search,
+        "search": search, "training": trained, "development_fights": len(validation),
         "test": test, "paired_losses": paired_losses(common, [*probabilities, ORIGINAL_INPUTS], config),
         "coefficients": coefficients,
         "inputs": inputs[list(FEATURE_GROUPS["All additions"])].reset_index(),

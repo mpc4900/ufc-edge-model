@@ -6,8 +6,8 @@ import pandas as pd
 import streamlit as st
 from scipy.special import expit
 
-from ufc_research.context_study import BLEND, COIN, CONTEXT, context_identity, run_context_study
-from ufc_research.model_upgrade import MARKET, STATS
+from ufc_research.context_study import CONTEXT, context_identity, run_context_study
+from ufc_research.model_upgrade import MARKET, REFERENCE_MODEL
 from ufc_research.prefight_context import RECORDS, RECORD_TERMS, SOURCE_RELEASE, VENUE_TERMS
 from ui.model_upgrade import FACTOR_LABELS, get_upgrade, show_calibration
 from ui.shared import display_table, dollars, download_csv, page_heading, page_url, pct
@@ -39,7 +39,7 @@ def context_page(run):
     scores = result["scores"].set_index("forecast")
     common = result["comparison"].loc[result["comparison"]["common_test"]]
     show_overview(result, len(common))
-    for col, name in zip(st.columns(3), (CONTEXT, MARKET, BLEND)):
+    for col, name in zip(st.columns(3), (REFERENCE_MODEL, CONTEXT, MARKET)):
         row = scores.loc[name]
         col.metric(name, pct(row["accuracy"], 2), f"{row['correct']:.0f} of {row['fights']:,.0f} winners", delta_color="off")
     st.caption(f"Same {len(common):,} bouts · {common['event_id'].nunique()} cards · "
@@ -99,13 +99,12 @@ def show_results(result, run):
     })
     st.caption("Accuracy counts winners. Lower Brier score and log loss mean better probability forecasts. "
                "The coin assigns both fighters 50% and shows the expected winner count.")
-    paired = result["paired_market"].loc[result["paired_market"]["forecast"].eq(BLEND)
-                                         & result["paired_market"]["metric"].eq("Winner accuracy")].iloc[0]
+    paired = result["paired_market"].loc[result["paired_market"]["metric"].eq("Winner accuracy")].iloc[0]
     if pd.notna(paired["ci_low"]):
-        st.caption(f"Blend versus Polymarket · {100 * paired['estimate']:+.2f} pp in winner accuracy "
+        st.caption(f"Context regression versus Polymarket · {100 * paired['estimate']:+.2f} pp in winner accuracy "
                    f"(card-bootstrap 95% interval {100 * paired['ci_low']:+.2f} to {100 * paired['ci_high']:+.2f} pp).")
     with st.expander("Probability calibration"):
-        show_calibration(result["comparison"], "All dates", (CONTEXT, MARKET, BLEND))
+        show_calibration(result["comparison"], "All dates", (REFERENCE_MODEL, CONTEXT, MARKET))
 
     st.subheader("Paper betting")
     paper = result["paper"][["forecast", "strategy", "settled", "initial_cash_outlay", "net_profit", "estimate",
@@ -129,12 +128,10 @@ def show_results(result, run):
         st.write("Flat EV stakes the same cash each time a position qualifies. EV-weighted sizing increases the stake "
                  "as expected value rises. The Kelly trial uses one-quarter sizing with caps of 2% per fight and "
                  "20% per card on fixed $10,000 paper capital.")
-        st.write("The blend combines 75% Polymarket and 25% context-model log odds. Keeping market weight high limits "
-                 "how far the forecast can move on noisy fighter stats. The weight was fixed for this experiment.")
         st.markdown(f"[MMA forecasts and expected value]({MMA_FORECASTS}) · [Kelly's sizing paper]({KELLY}) · "
                     f"[Baker and McHale on forecast uncertainty]({KELLY_UNCERTAINTY})")
-    st.markdown(f"[Replay the blend with your sizing and win-chance settings]("
-                f"{page_url('results', run=run['manifest']['run_id'], view='sizing', forecast='context-blend')})")
+    st.markdown(f"[See experience-weighted stakes on the original model]("
+                f"{page_url('results', run=run['manifest']['run_id'], view='sizing')})")
 
 
 def show_factors(result, run_id):
@@ -188,7 +185,7 @@ def show_fight(result, common, run_id):
     a, b = row["fighter_a"], row["fighter_b"]
     winner = a if fight["y"] == 1 else b
     st.write(f"**{a} to win** · Context {pct(fight[CONTEXT], 2)} · "
-             f"Polymarket {pct(fight[MARKET], 2)} · Blend {pct(fight[BLEND], 2)}")
+             f"Original model {pct(fight[REFERENCE_MODEL], 2)} · Polymarket {pct(fight[MARKET], 2)}")
     st.caption(f"Official winner · {winner} · Forecast cutoff · {fight['cutoff_utc']}")
     tape = pd.DataFrame([
         {"Fighter": row[f"fighter_{side}"], "Wins before UFC": row[f"pre_ufc_wins_{side}"],

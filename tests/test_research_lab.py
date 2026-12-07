@@ -5,13 +5,13 @@ import pandas as pd
 import pytest
 from scipy.special import expit
 
-from ufc_research.context_study import BLEND, COIN, CONTEXT, run_context_study
+from ufc_research.context_study import COIN, CONTEXT, run_context_study
 from ufc_research.extended_features import CAREER, MATCHUP, OPPOSITION, build_extended_features
 from ufc_research.factor_study import FEATURE_SETS, fit_logit, predict_logit, run_factor_study
 from ufc_research.model_upgrade import MARKET, ORIGINAL_INPUTS, REFERENCE_MODEL, STATS, run_model_upgrade
 from ufc_research.prefight_context import RECORDS, fight_week_sources
 from ufc_research.runs import REFERENCE, load_run
-from ufc_research.sizing import replay_sizing, select_replay_positions, size_decisions
+from ufc_research.sizing import EXPERIENCE_RULE, replay_sizing, select_replay_positions, size_decisions
 
 
 @pytest.fixture(scope="module")
@@ -37,6 +37,20 @@ def test_fractional_kelly_calculation_and_proportional_card_cap():
     assert np.isclose(result["budget"].sum(), 600)
     assert np.isclose(result.at[0, "budget"] / result.at[1, "budget"], 1.4)
     assert result.at[2, "budget"] == 0
+
+
+def test_experience_stake_uses_the_smaller_history_and_caps_the_stake():
+    decisions = pd.DataFrame({
+        "decision": ["POSITION", "POSITION", "POSITION", "POSITION", "POSITION", "PASS"],
+        "event_id": ["card", "card", "other", "other", "other", "card"],
+        "entry_price": [.48] * 6, "cost_per_share": [.02] * 6, "edge_after_cost": [.10] * 6,
+        "decision_id": ["1", "2", "3", "4", "5", "6"], "decision_reason": ["above"] * 6,
+        "a_stat_bouts": [2, 20, 20, 5, np.nan, 20], "b_stat_bouts": [20, 2, 11, 8, 5, 12],
+    })
+    result = size_decisions(decisions, EXPERIENCE_RULE, 10000, 100, .25, .012, .20)
+    assert result["experience_bouts"].tolist() == [2, 2, 11, 5, 0, 12]
+    assert result["requested_budget"].tolist() == pytest.approx([70, 70, 150, 100, 50, 0])
+    assert result["budget"].tolist() == pytest.approx([70, 70, 120, 100, 50, 0])
 
 
 def test_win_probability_floor_screens_the_highest_ev_side_before_sizing():
@@ -79,6 +93,10 @@ def test_default_flat_sizing_reproduces_reference_ledger(reference):
     assert stakes["budget"].max() <= 200 + 1e-8
     assert stakes.groupby("sizing_rule")["bout_id"].apply(frozenset).nunique() == 1
     assert summary.set_index("sizing_rule").loc["EV-weighted", "net_profit"] > baseline["net_profit"]
+    experience = summary.set_index("sizing_rule").loc[EXPERIENCE_RULE]
+    assert experience["settled"] == 503
+    assert experience["initial_cash_outlay"] == pytest.approx(50400)
+    assert experience["net_profit"] == pytest.approx(-1308.810776)
 
     guarded_summary, guarded_ledger, _ = replay_sizing(
         forecasts, reference["data"], reference["config"], **settings, minimum_win_probability=.20,
@@ -150,7 +168,6 @@ def test_tuned_regression_reconstructs_frozen_forecasts_and_uses_a_common_cohort
     matched = result["paired_losses"].set_index("benchmark").loc[ORIGINAL_INPUTS]
     assert matched["accuracy_change"] == pytest.approx(1 / 698)
     assert result["training"][result["selected"]["group"]][2] < reference["config"]["test_start"]
-    assert result["hybrid_settings"][1] == 0
     table = result["test"].merge(result["inputs"], on="bout_id")
     fitted = result["coefficients"][result["selected"]["group"]].set_index("factor")
     contributions = table[list(fitted.index)].fillna(0) * fitted["log_odds_per_std"] / fitted["scale"]
@@ -180,15 +197,13 @@ def test_context_backtest_compares_same_fights_and_accounts_for_coin_prices(refe
     scores = result["scores"].set_index("forecast")
     assert scores["fights"].eq(698).all()
     assert scores.loc[CONTEXT, "correct"] == 452
-    assert scores.loc[BLEND, "correct"] == 485
     assert scores.loc[MARKET, "correct"] == 475
     assert scores.loc[COIN, "brier"] == .25
     assert result["selected"]["group"] == "Pre-UFC record"
     assert result["coverage"] == {"pre_UFC": 698, "venue": 698}
     paper = result["paper"].set_index(["forecast", "strategy"])
-    blend = paper.loc[(BLEND, "Flat stake")]
-    assert blend["settled"] == 60
-    assert blend["net_profit"] == pytest.approx(1164.849934)
-    assert blend["ci_low"] < 0 < blend["ci_high"]
+    context = paper.loc[(CONTEXT, "Flat stake")]
+    assert context["settled"] == 487
+    assert context["net_profit"] == pytest.approx(-1849.529337)
     coin = paper.loc[(COIN, "Flat on random side (expected)")]
     assert coin["net_profit"] == pytest.approx(result["benchmarks"][["pnl_a", "pnl_b"]].mean(axis=1).sum())

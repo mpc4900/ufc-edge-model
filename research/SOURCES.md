@@ -24,8 +24,11 @@
   describes a change reported after the study cutoff. Sparse and selective
   reporting prevents a reliable injury, replacement, or itinerary coefficient.
 - **Paper strategies.** The fixed comparison includes flat EV, EV weighting,
-  quarter Kelly, a fixed blend of market and model log odds, the market
-  favorite, and a fair coin. The coin's P&L averages cash outcomes on both
+  quarter Kelly, the market favorite, and a fair coin. The main Backtest
+  also uses experience weighting on the original model. It scales the stake
+  from 0.5× to 1.5× using the smaller of the two fighters' prior UFC bout
+  counts with recorded stats, with the cap reached at ten bouts. The coin's
+  P&L averages cash outcomes on both
   sides at the actual entry prices. Bootstrap intervals resample UFC cards.
   [Holmes et al. on MMA forecasts and EV](https://www.sciencedirect.com/science/article/pii/S0169207022000073)
   and [Baker and McHale on uncertain Kelly inputs](https://pubsonline.informs.org/doi/10.1287/deca.2013.0271)

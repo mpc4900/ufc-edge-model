@@ -10,7 +10,7 @@ from ufc_research.extended_features import build_extended_features
 from ufc_research.factor_study import fit_ridge, predict_logit, score_predictions
 from ufc_research.finance import cluster_ratio, market_resolutions, return_metrics, settle_positions
 from ufc_research.model_upgrade import (FEATURE_GROUPS, MARKET, REFERENCE_MODEL, STATS, as_forecasts,
-                                       market_probability, rolling_models, run_model_upgrade, training_rows)
+                                       rolling_models, run_model_upgrade, training_rows)
 from ufc_research.prefight_context import (NOTICES, RECORDS, RECORD_TERMS, SOURCE_RELEASE, SOURCE_SHA256,
                                           VENUE_TERMS, context_features, fight_week_sources)
 from ufc_research.runs import REFERENCE, load_run
@@ -18,9 +18,7 @@ from ufc_research.sizing import select_replay_positions, size_decisions
 from ufc_research.sources import digest, file_hash
 
 CONTEXT = "Context regression"
-BLEND = "75% market blend"
 COIN = "Fair coin"
-STAT_WEIGHT = .25
 
 
 def context_identity(upgrade):
@@ -46,8 +44,6 @@ def paper_comparison(forecasts, run, common):
         (CONTEXT, "Flat stake"),
         (CONTEXT, "EV-weighted"),
         (CONTEXT, "Fractional Kelly"),
-        (BLEND, "Flat stake"),
-        (BLEND, "Fractional Kelly"),
     ]
     rows, ledgers = [], []
     for forecast, staking in strategies:
@@ -83,15 +79,14 @@ def compare_to_market(fights, config):
     market_correct = (market >= .5) == y
     market_loss = -np.log(np.clip(np.where(y == 1, market, 1 - market), 1e-15, 1))
     denominators = np.ones(len(fights))
+    probability = fights[CONTEXT].to_numpy()
+    correctness = ((probability >= .5) == y).astype(float) - market_correct
+    loss = -np.log(np.clip(np.where(y == 1, probability, 1 - probability), 1e-15, 1))
     rows = []
-    for model in (CONTEXT, BLEND):
-        probability = fights[model].to_numpy()
-        correctness = (((probability >= .5) == y).astype(float) - market_correct)
-        loss = -np.log(np.clip(np.where(y == 1, probability, 1 - probability), 1e-15, 1))
-        for metric, difference in (("Winner accuracy", correctness), ("Log loss", loss - market_loss)):
-            interval = cluster_ratio(fights["event_id"], difference, denominators,
-                                     config["seed"], config["bootstrap_replicates"])
-            rows.append({"forecast": model, "metric": metric, **interval})
+    for metric, difference in (("Winner accuracy", correctness), ("Log loss", loss - market_loss)):
+        interval = cluster_ratio(fights["event_id"], difference, denominators,
+                                 config["seed"], config["bootstrap_replicates"])
+        rows.append({"forecast": CONTEXT, "metric": metric, **interval})
     return pd.DataFrame(rows)
 
 
@@ -126,19 +121,18 @@ def run_context_study(run, upgrade):
             weights = pd.DataFrame({"factor": factors, "weight": fit["logisticregression"].coef_[0],
                                     "scale": fit["standardscaler"].scale_})
     forecast = options[selected["group"]]
-    blend = market_probability(ref["market_probability_a"].to_numpy(), forecast, 1.0, STAT_WEIGHT)
     prior = upgrade["forecasts"][STATS].set_index("bout_id").loc[ref["bout_id"], "probability_a"].to_numpy()
     columns = ["bout_id", "event_id", "fight_date", "cutoff_utc", "fighter_a", "fighter_b", "y", "price_a", "price_b",
                "observed_a", "observed_b", "quote_raw_id_a", "quote_raw_id_b", "common_test"]
     comparison = ref[columns].assign(**{REFERENCE_MODEL: ref["probability_a"], STATS: prior, CONTEXT: forecast,
-                                         MARKET: ref["market_probability_a"], BLEND: blend, COIN: .5})
+                                         MARKET: ref["market_probability_a"], COIN: .5})
     common = comparison.loc[comparison["common_test"]].copy()
     if common.empty:
         raise ValueError("The context study needs shared test bouts with paired Polymarket prices.")
     test_outcomes = common["y"].to_numpy(dtype=int)
     summary = []
     alternatives = pd.DataFrame(options, index=ref.index).loc[ref["common_test"]]
-    for name, probabilities in (common[[REFERENCE_MODEL, STATS, CONTEXT, MARKET, BLEND, COIN]]).items():
+    for name, probabilities in common[[REFERENCE_MODEL, STATS, CONTEXT, MARKET, COIN]].items():
         metrics = score_predictions(test_outcomes, probabilities.to_numpy())
         if name == COIN:
             metrics.update(accuracy=.5, correct=len(common) / 2)
@@ -147,8 +141,7 @@ def run_context_study(run, upgrade):
         {"group": name, **score_predictions(test_outcomes, probability.to_numpy())} for name, probability in alternatives.items()
     ])
     forecasts = {REFERENCE_MODEL: ref, STATS: upgrade["forecasts"][STATS],
-                 CONTEXT: as_forecasts(ref, forecast, manifest["experiment_id"], "stats-context"),
-                 BLEND: as_forecasts(ref, blend, manifest["experiment_id"], "market-shrink")}
+                 CONTEXT: as_forecasts(ref, forecast, manifest["experiment_id"], "stats-context")}
     paper, ledger, benchmarks = paper_comparison(forecasts, run, common)
     matched = inputs.loc[common["bout_id"]]
     coverage = {term: int(matched[list(terms)].notna().all(axis=1).sum()) for term, terms in (

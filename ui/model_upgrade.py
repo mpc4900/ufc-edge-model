@@ -60,8 +60,6 @@ def upgrade_page(run):
         download_csv("Download test predictions and inputs", result["test"].merge(result["inputs"], on="bout_id"),
                      f"{model_id}-predictions.csv")
         download_csv("Download validation search", result["search"], f"{model_id}-validation.csv")
-        if not result["market_search"].empty:
-            download_csv("Download market blend search", result["market_search"], f"{model_id}-market-validation.csv")
         st.download_button("Download experiment manifest", json.dumps(result["identity"], indent=2),
                            f"{model_id}.json", "application/json", on_click="ignore")
 
@@ -107,9 +105,6 @@ def score_panel(result, run):
     st.caption(f"The tuned regression using the original inputs alone picked {baseline['correct']:,.0f} of "
                f"{baseline['fights']:,.0f} winners on the full test. This gives a baseline for how much accuracy comes "
                "from retuning the original inputs.")
-    slope, weight = result["hybrid_settings"]
-    st.write(f"The market blend selected **{weight:.0%} fighter stats** in log-odds space and a calibration multiplier "
-             f"of {slope:g}, using {result['quoted_development']} earlier fights with usable prices.")
     with st.expander("See paired differences and uncertainty"):
         display_table(result["paired_losses"].rename(columns={
             "model": "Forecast", "benchmark": "Benchmark", "log_loss_change": "Change in log loss",
@@ -134,7 +129,7 @@ def score_panel(result, run):
     budget = run["config"]["cash_budget"]
     st.caption(f"{dollars(budget)} per position · {dollars(threshold)}/share minimum net EV · "
                f"{dollars(cost)}/share assumed cost · 0% win-chance floor. The replay includes all saved market-linked opportunities.")
-    st.markdown(f"[Try the tuned regression in Bet sizing]({page_url('results', run=run['manifest']['run_id'], view='sizing', forecast='upgrade')})")
+    st.markdown(f"[Compare staking rules on the original model]({page_url('results', run=run['manifest']['run_id'], view='sizing')})")
 
 
 def show_calibration(test, sample, forecasts_to_plot=(STATS, REFERENCE_MODEL, MARKET)):

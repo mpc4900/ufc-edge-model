@@ -5,7 +5,9 @@ import pandas as pd
 
 from ufc_research.finance import DECISION_INPUTS, market_resolutions, return_metrics, select_positions, settle_positions
 
-SIZING_RULES = ("Flat stake", "EV-weighted", "Fractional Kelly")
+EXPERIENCE_RULE = "Experience-weighted"
+SIZING_RULES = ("Flat stake", EXPERIENCE_RULE, "EV-weighted", "Fractional Kelly")
+EXPERIENCE_FIGHTS_CAP = 10
 EV_ANCHOR = 0.10
 DEFAULT_WIN_FLOOR = 0.15
 
@@ -41,6 +43,14 @@ def size_decisions(decisions, rule, capital, flat_stake, fraction, fight_limit, 
     expected_value = result["edge_after_cost"]
     if rule == "Flat stake":
         requested = pd.Series(flat_stake, index=result.index)
+    elif rule == EXPERIENCE_RULE:
+        # A matchup is only as well documented as the fighter with fewer recorded bouts.
+        counts = result[["a_stat_bouts", "b_stat_bouts"]].fillna(0).clip(lower=0)
+        result["experience_bouts"] = counts.min(axis=1)
+        result["experience_multiplier"] = .5 + result["experience_bouts"].clip(upper=EXPERIENCE_FIGHTS_CAP).div(
+            EXPERIENCE_FIGHTS_CAP
+        )
+        requested = flat_stake * result["experience_multiplier"]
     elif rule == "EV-weighted":
         requested = flat_stake * expected_value / EV_ANCHOR
     else:
@@ -62,13 +72,16 @@ def size_decisions(decisions, rule, capital, flat_stake, fraction, fight_limit, 
     return result
 
 
-def replay_sizing(predictions, data, config, *, capital, flat_stake, fraction, fight_limit, card_limit,
-                  threshold, entry_cost, minimum_win_probability=0.0):
-    """Run all sizing rules on identical forecasts, prices, edge gates and settlements."""
+def replay_sizing(predictions, data, config, *, flat_stake, threshold, entry_cost, capital=10000,
+                  fraction=.25, fight_limit=.02, card_limit=.20, minimum_win_probability=0.0, rules=SIZING_RULES):
+    """Run the requested sizing rules on identical forecasts, prices and settlements."""
     selected = select_replay_positions(predictions, threshold, entry_cost, flat_stake, minimum_win_probability)
+    if EXPERIENCE_RULE in rules:
+        counts = data.reindex(columns=["bout_id", "a_stat_bouts", "b_stat_bouts"])
+        selected = selected.merge(counts, on="bout_id", how="left", validate="one_to_one")
     resolutions = market_resolutions(data)
     results, ledgers, series = [], [], []
-    for rule in SIZING_RULES:
+    for rule in rules:
         decisions = size_decisions(selected, rule, capital, flat_stake, fraction, fight_limit, card_limit)
         ledger = settle_positions(decisions, resolutions)
         summary = return_metrics(ledger, config, inference=False)

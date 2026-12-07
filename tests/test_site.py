@@ -97,7 +97,7 @@ def test_card_pnl_is_the_whole_card_even_with_a_fight_filter():
     assert not app.exception and total() == original
 
 
-def test_backtest_opens_on_the_market_blend_and_keeps_the_published_result():
+def test_backtest_opens_on_experience_weighted_stakes_and_keeps_the_published_result():
     app = AppTest.from_file(ROOT / "app.py", default_timeout=35)
     app.query_params["page"] = "results"
     app.run()
@@ -107,10 +107,11 @@ def test_backtest_opens_on_the_market_blend_and_keeps_the_published_result():
         return {metric.label: metric.value for metric in app.metric}
 
     strategy = next(widget for widget in app.selectbox if widget.label == "Paper strategy")
-    assert strategy.value == "75% market blend"
-    assert metrics()["Net paper P&L"] == "+$1,164.85"
-    assert metrics()["Cash committed"] == "$6,000.00"
-    assert any("-$2,479.16" in item.value for item in app.markdown)
+    assert strategy.options == ["Experience-weighted", "Published reference"]
+    assert strategy.value == "Experience-weighted"
+    assert metrics()["Net paper P&L"] == "-$1,308.81"
+    assert metrics()["Cash committed"] == "$50,400.00"
+    assert any("-$2,229.66" in item.value for item in app.markdown)
 
     strategy.set_value("Published reference").run()
     assert not app.exception
