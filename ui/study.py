@@ -6,11 +6,14 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from ufc_research.context_study import BLEND
 from ufc_research.finance import market_resolutions, return_metrics, settle_positions
+from ufc_research.model_upgrade import REFERENCE_MODEL
 from ufc_research.models import MODEL_LABELS
 from ufc_research.runs import HYPOTHESIS
 from ufc_research.sizing import DEFAULT_WIN_FLOOR, select_replay_positions
 from ufc_research.sources import ROOT
+from ui.context_research import get_context
 from ui.dashboard import event_choices
 from ui.diagnostics import calibration_diagnostic, earlier_backtest, logistic_coefficients
 from ui.scoreboard import UFC_334
@@ -20,6 +23,8 @@ from ui.shared import display_table, dollars, download_csv, navigate, page_headi
 MODEL_NAMES = {"market": "Polymarket", **MODEL_LABELS}
 EQUITY = "#a72b39"
 BLUE = "#255d97"
+PUBLISHED = "Published reference"
+MATCHED_REFERENCE = "Published forecast · same fights"
 
 
 def calibration_chart(frame):
@@ -49,16 +54,7 @@ def calibration_chart(frame):
 
 
 def results_page(run, models):
-    metrics = run["metrics"]
-    economic, test = metrics["economic"], metrics["test"]
-    page_heading("Backtest", "See what the model predicted and how the paper strategy performed.")
-    st.caption(f"{test['common_bouts']:,} fights on {test['common_cards']} cards had a saved forecast and two usable "
-               f"market prices, from {test['first']} through {test['last']}.")
-    cols = st.columns(4)
-    cols[0].metric("Net return", pct(economic["estimate"], 2))
-    cols[1].metric("Net profit / loss", dollars(economic["net_profit"]))
-    cols[2].metric("Settled paper positions", f"{economic['settled']:,} / {economic['positions']:,}")
-    cols[3].metric("Cash committed", dollars(economic["initial_cash_outlay"]))
+    page_heading("Backtest", "Compare paper returns, forecast accuracy, and bet sizing.")
     panels = {"returns": "Paper returns", "accuracy": "Accuracy & calibration", "regression": "Logistic regression",
               "sizing": "Bet sizing", "ledger": "Decision ledger"}
     default = panels.get(st.query_params.get("view"), panels["returns"])
@@ -76,24 +72,85 @@ def results_page(run, models):
 
 
 def returns_view(run):
+    strategy = st.selectbox("Paper strategy", [BLEND, PUBLISHED], key="backtest_return_strategy")
+    if strategy == BLEND:
+        try:
+            context = get_context(run)
+        except (OSError, ValueError) as error:
+            st.info(f"The market blend is unavailable for this run. {error}")
+        else:
+            blend_returns(run, context)
+            return
+    published_returns(run)
+
+
+def return_headline(summary):
+    profit = summary["net_profit"]
+    columns = st.columns(4)
+    columns[0].metric("Net paper P&L", ("+" if profit > 0 else "") + dollars(profit))
+    columns[1].metric("Net return", pct(summary["estimate"], 2))
+    columns[2].metric("Settled paper bets", f"{int(summary['settled']):,} / {int(summary['positions']):,}")
+    columns[3].metric("Cash committed", dollars(summary["initial_cash_outlay"]))
+
+
+def paper_curve(ledger):
+    """Accumulate settled dollars across all quoted dates for each forecast."""
+    settled_profit = ledger["net_profit"].where(ledger["settlement_status"].eq("settled"), 0)
+    daily = ledger.assign(settled_profit=settled_profit).groupby(["fight_date", "Strategy"])["settled_profit"].sum()
+    if daily.empty:
+        return
+    path = daily.unstack(fill_value=0).sort_index().cumsum().reset_index()
+    path["fight_date"] = pd.to_datetime(path["fight_date"])
+    plot = path.melt(id_vars="fight_date", var_name="Strategy", value_name="Cumulative P&L")
+    palette = {BLEND: "#087052", MATCHED_REFERENCE: EQUITY, PUBLISHED: EQUITY}
+    labels = [label for label in palette if label in path]
+    comparison = alt.Chart(plot).mark_line(strokeWidth=3).encode(
+        x=alt.X("fight_date:T", title=None, axis=alt.Axis(format="%b %Y")),
+        y=alt.Y("Cumulative P&L:Q", axis=alt.Axis(format="$,.0f")),
+        color=alt.Color("Strategy:N", title=None, scale=alt.Scale(domain=labels, range=[palette[label] for label in labels]),
+                        legend=alt.Legend(orient="top") if len(labels) > 1 else None),
+        tooltip=[alt.Tooltip("Strategy:N"), alt.Tooltip("fight_date:T", title="Date"),
+                 alt.Tooltip("Cumulative P&L:Q", format="$,.2f")],
+    )
+    zero = alt.Chart(pd.DataFrame({"value": [0]})).mark_rule(color="#8192a8").encode(y="value:Q")
+    st.altair_chart((zero + comparison).properties(height=310).configure_view(stroke=None), width="stretch")
+
+
+def blend_returns(run, context):
+    flat = context["paper"].loc[context["paper"]["strategy"].eq("Flat stake")].set_index("forecast")
+    blend, baseline = flat.loc[BLEND], flat.loc[REFERENCE_MODEL]
+    budget = run["config"]["cash_budget"]
+    common = context["comparison"].loc[context["comparison"]["common_test"]]
+    st.caption(f"{dollars(budget)} flat stakes · {len(common):,} matched fights on {common['event_id'].nunique()} cards · "
+               f"{common['fight_date'].min()} through {common['fight_date'].max()}")
+    return_headline(blend)
+    st.subheader("Cumulative profit and loss")
+    st.write(f"The published forecast finished **{dollars(baseline['net_profit'])}** using the same fights and stake rule. "
+             f"The blend’s 95% return interval was **{pct(blend['ci_low'], 2)} to {pct(blend['ci_high'], 2)}**.")
+    ledger = context["ledger"]
+    flat_comparison = ledger.loc[ledger["strategy"].eq("Flat stake") & ledger["forecast"].isin([BLEND, REFERENCE_MODEL])]
+    paper_curve(flat_comparison.assign(Strategy=flat_comparison["forecast"].replace({REFERENCE_MODEL: MATCHED_REFERENCE})))
+    cost = run["config"]["cost_per_share"]
+    threshold = run["metrics"]["protocol"]["threshold"]
+    st.caption(f"{dollars(cost)}/share assumed cost · {dollars(threshold)}/share minimum net EV · 0% win-chance floor. "
+               "Each forecast qualifies its own bets.")
+    run_id = run["manifest"]["run_id"]
+    st.markdown(f"[See the strategy table and factors]({page_url('factors', run=run_id)}#paper-betting)")
+
+
+def published_returns(run):
     metrics, config = run["metrics"], run["config"]
     economic, protocol = metrics["economic"], metrics["protocol"]
     run_id = run["manifest"]["run_id"]
+    test = metrics["test"]
+    st.caption(f"Published historical run · {test['common_bouts']:,} fights with comparable forecasts and quotes · "
+               f"{test['first']} through {test['last']}")
+    return_headline(economic)
     st.subheader("Cumulative profit and loss")
     st.markdown(f"The strategy finished **{dollars(economic['net_profit'])}** after assumed costs. "
                 f"Its 95% return interval runs from **{pct(economic['ci_low'], 2)} to {pct(economic['ci_high'], 2)}**. "
                 "The range includes both gains and losses.")
-    settled = run["ledger"].loc[run["ledger"]["settlement_status"].eq("settled")]
-    if len(settled):
-        daily = settled.groupby("fight_date")["net_profit"].sum().cumsum().rename("Cumulative profit / loss").reset_index()
-        daily["fight_date"] = pd.to_datetime(daily["fight_date"])
-        line = alt.Chart(daily).mark_line(color=EQUITY, strokeWidth=3).encode(
-            x=alt.X("fight_date:T", title=None, axis=alt.Axis(format="%b %Y")),
-            y=alt.Y("Cumulative profit / loss:Q", title="Cumulative P&L", axis=alt.Axis(format="$,.0f")),
-            tooltip=["fight_date:T", alt.Tooltip("Cumulative profit / loss:Q", format="$,.2f")],
-        )
-        zero = alt.Chart(pd.DataFrame({"value": [0]})).mark_rule(color="#8192a8").encode(y="value:Q")
-        st.altair_chart((zero + line).properties(height=310).configure_view(stroke=None), width="stretch")
+    paper_curve(run["ledger"].assign(Strategy=PUBLISHED))
     st.caption(f"Settled positions made {dollars(economic['gross_profit'])} before {dollars(economic['entry_fees'])} "
                "in assumed costs. The study used recorded prices without a historical order book or verified fee schedule.")
 
@@ -229,7 +286,7 @@ def ledger_view(run):
     threshold = metrics["protocol"]["threshold"]
     run_id = run["manifest"]["run_id"]
     st.subheader("Prediction and decision records")
-    st.caption("Display filters change the rows and download below. The published figures above use the locked reference.")
+    st.caption("Display filters change the rows and download below. The default ledger uses the published reference.")
     form_epoch = st.session_state.get("ledger_form_epoch", 0)
     with st.expander("Try a different strategy"):
         with st.form(f"scenario_{form_epoch}"):

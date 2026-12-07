@@ -175,7 +175,7 @@ def render_sizing(run):
     else:
         st.markdown("**Win-chance floor is off.**")
     st.caption(f"{dollars(flat)} flat stake · {fraction:.2f}× Kelly · {fight_cap:g}% per-fight cap · "
-               f"{card_cap:g}% per-card cap · {dollars(fee)}/share assumed cost. The reference headline above uses the saved run.")
+               f"{card_cap:g}% per-card cap · {dollars(fee)}/share assumed cost.")
     labels = {"sizing_rule": "Sizing rule", "settled": "Settled", "initial_cash_outlay": "Settled stake",
               "net_profit": "Net P&L", "estimate": "Net ROI", "max_cash_drawdown": "Worst cash drawdown"}
     table = summary[list(labels)].rename(columns=labels)
