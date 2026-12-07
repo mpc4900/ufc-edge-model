@@ -81,3 +81,17 @@ def test_calibration_bands_count_the_fighter_picked_on_each_side():
     bands, brier = calibration_diagnostic(data, "logistic")
     assert len(bands) == 1 and bands.iloc[0]["fights"] == 3 and bands.iloc[0]["wins"] == 2
     assert round(brier["probability_a"], 4) == round((.39**2 + .37**2 + .64**2) / 3, 4)
+
+
+
+def test_card_pnl_is_the_whole_card_even_with_a_fight_filter():
+    app = AppTest.from_file(ROOT / "app.py", default_timeout=35)
+    app.query_params.update({"page": "events", "event": "402ea3b5ee233852"})
+    app.run()
+    def total():
+        return next(element.proto.body for element in app.get("html") if "Full card paper profit and loss" in element.proto.body)
+    original = total()
+    assert "9 of 9 positions settled" in original
+    assert "$900.00 in settled stakes" in original and "-$92.70" in original
+    next(radio for radio in app.radio if radio.label == "Show").set_value("Missing data").run()
+    assert not app.exception and total() == original

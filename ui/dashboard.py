@@ -206,6 +206,7 @@ def event_page(run, models):
         if current and st.button("View main event breakdown", key="open_current_main"):
             navigate("fight", bout=headliner.iloc[0]["bout_id"], event=event, mode="current")
 
+    scoreboard.render_card_pnl(run["ledger"], event, current)
     has_comparison = rendered["edge_pp"].notna()
     if filter_by != "All fights":
         rendered = rendered[has_comparison if filter_by == "Complete comparisons" else ~has_comparison]
@@ -291,6 +292,52 @@ def feature_table(row):
     return pd.DataFrame(rows)
 
 
+
+def calculation_view(row, card, explanation, run, current):
+    if explanation:
+        picked_a = row["pick_side"] == "a"
+        def picked_probability(value_a):
+            return value_a if picked_a else 1 - value_a
+
+        st.subheader(f"How the model priced {row['pick']}")
+        first = explanation["direct_probability_a"] if picked_a else explanation["reversed_probability_b"]
+        raw = picked_probability(explanation["raw_symmetric_probability_a"])
+        final = picked_probability(explanation["calibrated_probability_a"])
+        tiles = st.columns(3)
+        tiles[0].metric("First estimate", pct(first))
+        tiles[1].metric("Checked both fighter orders", pct(raw))
+        tiles[2].metric("Final win chance", pct(final))
+        st.caption("The model estimates the fight in both name orders and averages the answers for the same fighter. "
+                   "A calibration step learned from earlier fights adjusts the final probability.")
+        if explanation["sensitivities"]:
+            st.markdown("**What moved the forecast most?**")
+            factors = []
+            for entry in explanation["sensitivities"][:3]:
+                factor = entry["feature"].removesuffix("_diff")
+                change = entry["probability_change_pp"]
+                if abs(change) < .005:
+                    continue
+                factors.append({"Factor": FEATURE_INFO[factor][0],
+                                "Favors": row["fighter_a" if change > 0 else "fighter_b"],
+                                "Change": f"{abs(change):.2f} points"})
+            if factors:
+                display_table(pd.DataFrame(factors))
+                st.caption("Each row shows the effect of removing that one difference while holding the other inputs fixed.")
+
+    with st.expander("Technical calculation and dates"):
+        st.caption(f"Prediction cutoff {row['cutoff_utc']} UTC · training cutoff {card['training_cutoff']} UTC · "
+                   f"calibration cutoff {card['calibration_cutoff']} UTC.")
+        if explanation:
+            st.write(f"Calibration slope **{explanation['calibration_slope']:.4f}**.")
+            if "logistic_inputs" in explanation:
+                st.caption(f"For Fighter A first, add the contributions and intercept {explanation['logistic_intercept']:+.5f}.")
+                terms = pd.DataFrame(explanation["logistic_inputs"]).rename(columns={"feature": "Input",
+                    "transformed_x": "Scaled input", "coefficient": "Fitted weight", "log_odds_contribution": "Contribution"})
+                display_table(terms, height=350)
+        st.link_button("Read the calculation code", source_link(run, "ufc_research/models.py"))
+    if not current and st.button("See how we fit the regressions"):
+        navigate("factors")
+
 def fight_page(run, models):
     page_heading("Fight breakdown", "See the result, what each side was priced at, and how the model reached its prediction.")
     choice = choose_fight(run)
@@ -304,8 +351,6 @@ def fight_page(run, models):
         st.caption(f"Scheduled gate {eastern(row['scheduled_start'])}. Scope of current history ends {card['history_through']}.")
     elif pd.notna(row.get("scheduled_rounds")):
         st.caption(f"Scheduled rounds {int(row['scheduled_rounds'])}. Exact archived bout start time unavailable.")
-    st.caption(f"Prediction cutoff {row['cutoff_utc']} UTC · training information through {card['training_cutoff']} UTC · "
-               f"calibration information through {card['calibration_cutoff']} UTC.")
     st.html(scoreboard.main_event(row, run["manifest"]["run_id"], card["model_type"], current,
                                  label="Matchup", link=False))
     side = row["pick_side"]
@@ -360,25 +405,7 @@ def fight_page(run, models):
             display_table(sources[["fight_date", "fighter_a", "fighter_b", "winner", "available_at", "bout_url"]],
                           column_config={"bout_url": st.column_config.LinkColumn("UFCStats bout")})
     with tabs[2]:
-        if explanation:
-            st.markdown("Preprocessing uses signed differences and shared context. The model averages both fighter "
-                        "orientations, then applies a slope to the symmetric log-odds.")
-            display_table(pd.DataFrame([{"A orientation": pct(explanation["direct_probability_a"], 3),
-                                         "B orientation": pct(explanation["reversed_probability_b"], 3),
-                                         "Symmetric A": pct(explanation["raw_symmetric_probability_a"], 3),
-                                         "Calibration slope": explanation["calibration_slope"],
-                                         "Final A": pct(explanation["calibrated_probability_a"], 3)}]))
-            if "logistic_inputs" in explanation:
-                st.markdown(f"Fitted A-orientation log-odds equal intercept {explanation['logistic_intercept']:+.5f} "
-                            "plus these transformed-input contributions. The sigmoid converts that sum to a probability.")
-                display_table(pd.DataFrame(explanation["logistic_inputs"]))
-            st.markdown("Sensitivity to neutralizing each observed signed feature, measured in points of fighter A probability.")
-            display_table(pd.DataFrame(explanation["sensitivities"]))
-            st.caption("Each row holds the other inputs fixed. Effects can overlap and do not establish causality.")
-        st.link_button("Read the model calculation code", source_link(run, "ufc_research/models.py"))
-        if not current:
-            if st.button("See regression for the full model"):
-                navigate("results", view="regression")
+        calculation_view(row, card, explanation, run, current)
     with tabs[3]:
         st.markdown("Both prices retain their native outcome token and original observation time.")
         if isinstance(row.get("market_url"), str) and row["market_url"]:

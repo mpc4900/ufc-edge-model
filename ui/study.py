@@ -13,6 +13,7 @@ from ufc_research.sources import ROOT
 from ui.dashboard import event_choices
 from ui.diagnostics import calibration_diagnostic, earlier_backtest, logistic_coefficients
 from ui.scoreboard import UFC_334
+from ui.research_lab import render_sizing, sizing_method_note
 from ui.shared import display_table, dollars, download_csv, navigate, page_heading, page_url, pct, pp, source_link
 
 MODEL_NAMES = {"market": "Polymarket", **MODEL_LABELS}
@@ -58,15 +59,17 @@ def results_page(run, models):
     cols[2].metric("Settled paper positions", f"{economic['settled']:,} / {economic['positions']:,}")
     cols[3].metric("Cash committed", dollars(economic["initial_cash_outlay"]))
     panels = {"returns": "Paper returns", "accuracy": "Accuracy & calibration", "regression": "Logistic regression",
-              "ledger": "Decision ledger"}
+              "sizing": "Bet sizing", "ledger": "Decision ledger"}
     default = panels.get(st.query_params.get("view"), panels["returns"])
-    returns, accuracy, regression, ledger = st.tabs(list(panels.values()), default=default)
+    returns, accuracy, regression, sizing, ledger = st.tabs(list(panels.values()), default=default)
     with returns:
         returns_view(run)
     with accuracy:
         accuracy_view(run)
     with regression:
         regression_view(run, models["historical"]["logistic"])
+    with sizing:
+        render_sizing(run)
     with ledger:
         ledger_view(run)
 
@@ -310,6 +313,12 @@ def about_page(run):
     run_id = run["manifest"]["run_id"]
     link = page_url("events", run=run_id, event=UFC_334, mode="historical")
     st.markdown(f"[Open UFC 334 results]({link})")
+    st.markdown(f"[Trace the original report through the regression]({page_url('factors', run=run_id)})")
+
+    st.subheader("From expected value to bet size")
+    sizing_method_note()
+    st.markdown(f"[Compare the stake rules in the backtest]({page_url('results', view='sizing', run=run_id)})")
+
 
     st.subheader("Screens from the website")
     guide = [
@@ -317,6 +326,8 @@ def about_page(run):
         ("Backtest", "backtest.jpg", "Follow the running profit or loss. Open Decision ledger to inspect the underlying positions."),
         ("Calibration", "calibration.jpg", "Compare predicted odds with how often the picks actually won."),
         ("Regression", "regression.jpg", "See the fitted weights and download the full coefficient table."),
+        ("Factor research", "factor-study.jpg", "Trace the published research to the candidate regressions and the final test."),
+        ("Bet sizing", "bet-sizing.jpg", "Compare the same paper picks under flat stakes, EV weighting and fractional Kelly."),
     ]
     assets = ROOT / "ui" / "assets"
     available_screens = [(label, name, caption) for label, name, caption in guide if (assets / name).is_file()]

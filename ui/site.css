@@ -68,3 +68,13 @@ a:focus-visible, button:focus-visible, input:focus-visible {
     .scoreboard td {display: block; padding: .3rem 0; min-width: 0; overflow-wrap: anywhere;}
     .scoreboard td::before {display: block; content: attr(data-label); color: var(--research-muted); font-size: .76rem; font-weight: 650;}
 }
+
+.card-pnl {
+    margin: .2rem 0 .95rem; padding: .8rem 1.1rem; display: flex; align-items: center;
+    justify-content: space-between; gap: .5rem 1.4rem; flex-wrap: wrap;
+    border-radius: .75rem; border: 1px solid var(--research-rule); background: #f3f7fb;
+}
+.card-pnl > div {display: flex; align-items: baseline; gap: .9rem; flex-wrap: wrap;}
+.card-pnl span {font-size: .95rem; color: var(--research-muted); font-weight: 650;}
+.card-pnl strong {font-size: 1.55rem; line-height: 1.1; color: var(--research-ink); font-variant-numeric: tabular-nums;}
+.card-pnl p {margin: 0; font-size: .86rem; color: var(--research-muted);}

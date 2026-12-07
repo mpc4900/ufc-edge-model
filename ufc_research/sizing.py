@@ -1,0 +1,61 @@
+"""Exploratory position sizing on the saved pre-fight opportunities."""
+
+import numpy as np
+import pandas as pd
+
+from ufc_research.finance import DECISION_INPUTS, market_resolutions, return_metrics, select_positions, settle_positions
+
+SIZING_RULES = ("Flat stake", "EV-weighted", "Fractional Kelly")
+EV_ANCHOR = 0.10
+
+
+def size_decisions(decisions, rule, capital, flat_stake, fraction, fight_limit, card_limit):
+    """Size pre-settlement decisions and scale simultaneously within each card."""
+    if rule not in SIZING_RULES or not (capital > 0 and flat_stake > 0 and 0 < fraction <= 1
+                                      and 0 < fight_limit <= card_limit <= 1):
+        raise ValueError("Invalid sizing rule or risk limits")
+    result = decisions.copy()
+    allowed = result["decision"].eq("POSITION")
+    all_in = result["entry_price"] + result["cost_per_share"]
+    expected_value = result["edge_after_cost"]
+    if rule == "Flat stake":
+        requested = pd.Series(flat_stake, index=result.index)
+    elif rule == "EV-weighted":
+        requested = flat_stake * expected_value / EV_ANCHOR
+    else:
+        # Binary contract bought for c including cost: f* = (p - c) / (1 - c).
+        full_kelly = expected_value.div((1 - all_in).where(all_in.lt(1)))
+        requested = capital * fraction * full_kelly
+    proposed = requested.where(allowed, 0).fillna(0).clip(lower=0, upper=capital * fight_limit)
+    card_total = proposed.groupby(result["event_id"]).transform("sum")
+    card_scale = (capital * card_limit / card_total.where(card_total.gt(0))).fillna(1).clip(upper=1)
+    budget = proposed * card_scale
+    result["requested_budget"] = requested.where(allowed, 0).fillna(0).clip(lower=0)
+    result["budget"] = budget
+    result["card_scale"] = card_scale
+    result["sizing_rule"] = rule
+    result["decision_id"] = result["decision_id"] + "/" + rule.lower().replace(" ", "-")
+    zero = allowed & budget.le(0)
+    result.loc[zero, "decision"] = "PASS"
+    result.loc[zero, "decision_reason"] = "sizing rule allocated no stake"
+    return result
+
+
+def replay_sizing(predictions, data, config, *, capital, flat_stake, fraction, fight_limit, card_limit,
+                  threshold, entry_cost):
+    """Run all sizing rules on identical forecasts, prices, edge gates and settlements."""
+    test = predictions.loc[predictions["partition"].eq("test") & predictions["market_id"].notna(), DECISION_INPUTS]
+    selected = select_positions(test, threshold, entry_cost, flat_stake)
+    resolutions = market_resolutions(data)
+    results, ledgers, series = [], [], []
+    for rule in SIZING_RULES:
+        decisions = size_decisions(selected, rule, capital, flat_stake, fraction, fight_limit, card_limit)
+        ledger = settle_positions(decisions, resolutions)
+        summary = return_metrics(ledger, config, inference=False)
+        dates = ledger.groupby("fight_date", sort=True)["net_profit"].sum().cumsum()
+        path = np.r_[0.0, dates.to_numpy()]
+        drawdown = (np.maximum.accumulate(path) - path).max()
+        results.append({"sizing_rule": rule, **summary, "max_cash_drawdown": drawdown})
+        ledgers.append(ledger)
+        series.append(pd.DataFrame({"date": dates.index, "cumulative_pnl": dates.values, "rule": rule}))
+    return pd.DataFrame(results), pd.concat(ledgers, ignore_index=True), pd.concat(series, ignore_index=True)

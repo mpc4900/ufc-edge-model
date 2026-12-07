@@ -54,3 +54,25 @@ Thirteen Streamlit and research tests passed. The actual browser captures in
 `ui/assets` show the new fight card, the backtest, the calibration chart and
 the regression panel. They are also available on **How it works**. The reference
 run and academic deliverables were not regenerated for this revision.
+
+## Same-card totals, factor study and stake replay
+
+The revised UFC 334 card showed the reference strategy's −$92.70 net P&L
+on $900.00 of settled stakes, across nine positions. Filtering the card
+did not change the total. The Gane calculation showed its final 60.8%
+win chance and the largest one-factor changes.
+
+Feature selection used 204 earlier fights. The combined CMU-inspired
+and historical-form regression won that comparison and selected 437
+of 698 winners in the final test. The existing reference logistic
+regression selected 442. The combined variant without reach selected
+444. Changing final outcomes in the test changed evaluation scores
+without changing selection or the forecasts.
+
+The default reference-forecast sizing replay reproduced the flat stake
+ledger exactly. EV-weighted sizing showed −$786.26 and −1.32% ROI versus
+−$2,229.66 and −4.43% for flat stakes. Quarter Kelly showed −$3,825.09
+and −3.88%, with higher cash committed and a larger cash drawdown.
+Chrome confirmed that changing costs reran the comparison, switching
+forecast source loaded the factor-study predictions, and the factor
+page displayed the held-out comparison. All 18 tests passed.

@@ -5,7 +5,7 @@ import json
 import streamlit as st
 
 from ufc_research import runs, sources
-from ui import dashboard, operations, study
+from ui import dashboard, operations, research_lab, study
 from ui.shared import NAV, design, read_models, read_run, reference_manifest
 
 
@@ -61,6 +61,8 @@ def main():
         dashboard.fight_page(run, models)
     elif page == "results":
         study.results_page(run, models)
+    elif page == "factors":
+        research_lab.factor_page(run)
     elif page == "run":
         operations.run_page(run, folder, models)
     elif page == "about":

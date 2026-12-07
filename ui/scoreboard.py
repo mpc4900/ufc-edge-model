@@ -119,6 +119,35 @@ def strategy_cell(row):
     return f'{fighter}<br><strong class="{status}">{dollars(profit)}</strong>'
 
 
+def render_card_pnl(ledger, event, current):
+    """Show the locked full-card result before any fight filters are applied."""
+    if current:
+        headline = "—"
+        detail = "This card has no settled paper results yet."
+    else:
+        decisions = ledger[ledger["event_id"].eq(event)]
+        positions = decisions[decisions["decision"].eq("POSITION")]
+        settled = positions[positions["settlement_status"].eq("settled")]
+        if len(settled):
+            net = settled["net_profit"].sum()
+            stake = settled["initial_cash_outlay"].sum()
+            headline = dollars(net)
+            detail = (f"{len(settled)} of {len(positions)} positions settled · "
+                      f"{dollars(stake)} in settled stakes · {pct(net / stake, 1)} net return")
+        elif len(positions):
+            headline = "—"
+            detail = f"{len(positions)} open or unsupported paper position{'s' if len(positions) != 1 else ''}"
+        elif len(decisions):
+            headline = dollars(0)
+            detail = "The strategy passed on every opportunity."
+        else:
+            headline = "—"
+            detail = "This card has official results but no decisions in the paper backtest."
+    st.html(f'<section class="card-pnl" aria-label="Full card paper profit and loss">'
+            f'<div><span>Full card P&amp;L</span><strong>{escape(headline)}</strong></div>'
+            f'<p><b>Reference paper strategy</b><br>{escape(detail)}</p></section>')
+
+
 def render_scoreboard(frame, run_id, model, current):
     headings = ["Fight", "Model pick", "Polymarket ask"] if current else [
         "Fight", "Official result", "Model pick", "Polymarket", "Paper result"
