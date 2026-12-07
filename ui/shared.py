@@ -11,7 +11,7 @@ from ufc_research import runs, sources
 from ufc_research.exports import csv_bytes
 
 NAV = {"events": "Fight cards", "fight": "Fight breakdown", "results": "Backtest",
-       "factors": "Factor research", "upgrade": "Model upgrade", "about": "How it works",
+       "factors": "Model research", "about": "How it works",
        "data": "Data & downloads", "run": "Run analysis"}
 EASTERN = ZoneInfo("America/New_York")
 MARKET = "Normalized paired indicative history"

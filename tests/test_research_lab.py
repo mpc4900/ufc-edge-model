@@ -5,9 +5,11 @@ import pandas as pd
 import pytest
 from scipy.special import expit
 
+from ufc_research.context_study import BLEND, COIN, CONTEXT, run_context_study
 from ufc_research.extended_features import CAREER, MATCHUP, OPPOSITION, build_extended_features
 from ufc_research.factor_study import FEATURE_SETS, fit_logit, predict_logit, run_factor_study
 from ufc_research.model_upgrade import MARKET, ORIGINAL_INPUTS, REFERENCE_MODEL, STATS, run_model_upgrade
+from ufc_research.prefight_context import RECORDS, fight_week_sources
 from ufc_research.runs import REFERENCE, load_run
 from ufc_research.sizing import replay_sizing, select_replay_positions, size_decisions
 
@@ -16,6 +18,11 @@ from ufc_research.sizing import replay_sizing, select_replay_positions, size_dec
 def reference():
     ref = json.loads((REFERENCE / "reference.json").read_text())["run_id"]
     return load_run(REFERENCE / ref, ["bouts", "data", "predictions", "ledger"])
+
+
+@pytest.fixture(scope="module")
+def tuned(reference):
+    return run_model_upgrade(reference)
 
 
 def test_fractional_kelly_calculation_and_proportional_card_cap():
@@ -131,8 +138,8 @@ def test_new_factors_use_strict_cutoffs_and_reverse_with_the_fighters(reference)
     assert np.allclose(original, -build_extended_features(archive, reversed_fighters)[features], equal_nan=True)
 
 
-def test_tuned_regression_reconstructs_frozen_forecasts_and_uses_a_common_cohort(reference):
-    result = run_model_upgrade(reference)
+def test_tuned_regression_reconstructs_frozen_forecasts_and_uses_a_common_cohort(reference, tuned):
+    result = tuned
     assert len(result["search"]) == 45
     assert result["selected"]["group"] == "Opponent quality"
     full = result["scores"].loc[result["scores"]["sample"].eq("All dates")].set_index("model")
@@ -150,3 +157,38 @@ def test_tuned_regression_reconstructs_frozen_forecasts_and_uses_a_common_cohort
     assert np.allclose(expit(contributions.sum(axis=1)), table[STATS])
     original = result["returns"].set_index("model").loc[REFERENCE_MODEL]
     assert original["net_profit"] == pytest.approx(reference["metrics"]["economic"]["net_profit"])
+
+
+def test_context_sources_keep_dated_bouts_and_exclude_after_cutoff_updates(reference):
+    records = pd.read_csv(RECORDS, dtype={"fighter_id": str})
+    assert records["available_at"].lt(records["ufc_debut_cutoff"]).all()
+    assert not records.duplicated(["fighter_id", "canon_fight"]).any()
+    van = reference["data"].set_index("bout_id").loc["f722b96ae6862843", "fighter_a_id"]
+    record = records.loc[records["fighter_id"].eq(van), "result"].value_counts().to_dict()
+    assert record == {"W": 7, "L": 1}
+
+    notices = fight_week_sources(reference["bouts"]).set_index("fighter")
+    assert notices.loc["Joshua Van", "before_cutoff"]
+    assert notices.loc["Alex Perez", "before_cutoff"]
+    assert notices.loc["Arman Tsarukyan", "before_cutoff"]
+    assert not notices.loc["Renato Moicano", "before_cutoff"]
+    assert notices.loc["Cody Haddon", "cutoff_status"] == "No completed matchup"
+
+
+def test_context_backtest_compares_same_fights_and_accounts_for_coin_prices(reference, tuned):
+    result = run_context_study(reference, tuned)
+    scores = result["scores"].set_index("forecast")
+    assert scores["fights"].eq(698).all()
+    assert scores.loc[CONTEXT, "correct"] == 452
+    assert scores.loc[BLEND, "correct"] == 485
+    assert scores.loc[MARKET, "correct"] == 475
+    assert scores.loc[COIN, "brier"] == .25
+    assert result["selected"]["group"] == "Pre-UFC record"
+    assert result["coverage"] == {"pre_UFC": 698, "venue": 698}
+    paper = result["paper"].set_index(["forecast", "strategy"])
+    blend = paper.loc[(BLEND, "Flat stake")]
+    assert blend["settled"] == 60
+    assert blend["net_profit"] == pytest.approx(1164.849934)
+    assert blend["ci_low"] < 0 < blend["ci_high"]
+    coin = paper.loc[(COIN, "Flat on random side (expected)")]
+    assert coin["net_profit"] == pytest.approx(result["benchmarks"][["pnl_a", "pnl_b"]].mean(axis=1).sum())

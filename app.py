@@ -5,7 +5,7 @@ import json
 import streamlit as st
 
 from ufc_research import runs, sources
-from ui import dashboard, model_upgrade, operations, research_lab, study
+from ui import context_research, dashboard, model_upgrade, operations, research_lab, study
 from ui.shared import NAV, design, read_models, read_run, reference_manifest
 
 
@@ -28,7 +28,11 @@ def main():
                 st.session_state["navigation"] = pending
             if "navigation" not in st.session_state:
                 incoming = st.query_params.get("page", "events")
+                if incoming == "upgrade":
+                    incoming = "factors"
                 st.session_state["navigation"] = incoming if incoming in NAV else "events"
+            elif st.session_state["navigation"] == "upgrade":
+                st.session_state["navigation"] = "factors"
             page = st.radio("Pages", list(NAV), format_func=NAV.get, key="navigation", label_visibility="collapsed")
             selected_run = (st.selectbox("Research run", list(choices), index=list(choices).index(requested)
                                          if requested in choices else 0, key="research_run")
@@ -62,9 +66,13 @@ def main():
     elif page == "results":
         study.results_page(run, models)
     elif page == "factors":
-        research_lab.factor_page(run)
-    elif page == "upgrade":
-        model_upgrade.upgrade_page(run)
+        research_view = st.query_params.get("study")
+        if research_view == "original":
+            research_lab.factor_page(run)
+        elif research_view == "tuned":
+            model_upgrade.upgrade_page(run)
+        else:
+            context_research.context_page(run)
     elif page == "run":
         operations.run_page(run, folder, models)
     elif page == "about":

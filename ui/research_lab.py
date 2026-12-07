@@ -4,10 +4,12 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from ufc_research.context_study import BLEND, CONTEXT
 from ufc_research.factor_study import REPORT_TITLE, REPORT_URL, run_factor_study
 from ufc_research.features import FEATURE_INFO
 from ufc_research.model_upgrade import HYBRID, STATS
 from ufc_research.sizing import DEFAULT_WIN_FLOOR, EV_ANCHOR, SIZING_RULES, replay_sizing
+from ui.context_research import get_context
 from ui.model_upgrade import get_upgrade
 from ui.shared import display_table, dollars, download_csv, page_heading, page_url, pct
 
@@ -28,7 +30,7 @@ def sized_replay(_predictions, _run, run_id, forecast, **settings):
 def factor_page(run):
     run_id = run["manifest"]["run_id"]
     page_heading("Factor research", "From the original UFC report to a regression trained on historical fights.")
-    st.markdown(f"[See the expanded factor tests and tuned regression]({page_url('upgrade', run=run_id)})")
+    st.markdown(f"[See the latest model research]({page_url('factors', run=run_id)})")
     st.markdown(f"**Start with the research.** Nichols, Wang, and Chin examined reach, height, striking, "
                 f"weight classes, and betting odds in UFC fights. [{REPORT_TITLE}]({REPORT_URL})")
     with st.container(border=True):
@@ -127,7 +129,7 @@ def render_sizing(run):
     st.markdown("Replay the same paper picks with three stake rules. Compare dollars won or lost, "
                 "return on settled cash, and the worst drop from a previous profit peak.")
     options = {"reference": "Reference forecast", "factors": "Factor-study regression",
-               "upgrade": STATS, "market-blend": HYBRID}
+               "upgrade": STATS, "market-blend": HYBRID, "context": CONTEXT, "context-blend": BLEND}
     default = st.query_params.get("forecast", "reference")
     default = list(options).index(default) if default in options else 0
     source, probability = st.columns(2)
@@ -155,13 +157,13 @@ def render_sizing(run):
         st.caption(f"Using {factor['selected']}, selected on earlier fights in Factor research.")
     else:
         try:
-            upgrade = get_upgrade(run)
-        except ValueError as error:
+            study = get_context(run) if forecast in (CONTEXT, BLEND) else get_upgrade(run)
+        except (OSError, ValueError) as error:
             st.info(f"This forecast is unavailable for the selected run. {error}")
             return
-        predictions = upgrade["forecasts"][forecast]
+        predictions = study["forecasts"][forecast]
         forecast_version = predictions["model_id"].iloc[0]
-        st.caption(f"Using {forecast_version}, fitted and checked in Model upgrade.")
+        st.caption(f"Using {forecast_version}, fitted and checked in Model research.")
     settings = dict(capital=capital, flat_stake=flat, fraction=fraction, fight_limit=fight_cap / 100,
                     card_limit=card_cap / 100, threshold=threshold, entry_cost=fee)
     summary, ledger, line = sized_replay(predictions, run, run_id, forecast_version, **settings,

@@ -56,7 +56,7 @@ def training_rows(data, cutoff, years):
     return data.loc[eligible]
 
 
-def rolling_models(data, test_start, test_cutoff):
+def rolling_models(data, test_start, test_cutoff, feature_groups=FEATURE_GROUPS):
     """Select feature group, training horizon and shrinkage by pooled validation log loss."""
     end_year = pd.Timestamp(test_start).year
     folds = []
@@ -69,7 +69,7 @@ def rolling_models(data, test_start, test_cutoff):
         raise ValueError("The upgrade needs at least two populated pre-test validation years.")
     earlier = pd.concat([rows for _, rows, _ in folds])
     candidates, predictions = [], []
-    for group, terms in FEATURE_GROUPS.items():
+    for group, terms in feature_groups.items():
         for years in WINDOWS:
             for regularization in REGULARIZATION:
                 fold_predictions = []

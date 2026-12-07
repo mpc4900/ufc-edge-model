@@ -325,7 +325,8 @@ def about_page(run):
     run_id = run["manifest"]["run_id"]
     link = page_url("events", run=run_id, event=UFC_334, mode="historical")
     st.markdown(f"[Open UFC 334 results]({link})")
-    st.markdown(f"[Trace the original report through the regression]({page_url('factors', run=run_id)})")
+    st.markdown(f"[See the selected model inputs and source coverage]({page_url('factors', run=run_id)})")
+    st.markdown(f"[Trace the original report through the first regression]({page_url('factors', run=run_id, study='original')})")
 
     st.subheader("From expected value to bet size")
     sizing_method_note()

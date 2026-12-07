@@ -10,7 +10,8 @@ from scipy.special import expit
 from ufc_research.extended_features import CAREER, MATCHUP, OPPOSITION
 from ufc_research.factor_study import REPORT_TITLE, REPORT_URL
 from ufc_research.features import FEATURE_INFO
-from ufc_research.model_upgrade import MARKET, ORIGINAL_INPUTS, REFERENCE_MODEL, STATS, run_model_upgrade, upgrade_identity
+from ufc_research.model_upgrade import (FEATURE_GROUPS, MARKET, ORIGINAL_INPUTS, REFERENCE_MODEL, STATS,
+                                       run_model_upgrade, upgrade_identity)
 from ui.diagnostics import calibration_diagnostic
 from ui.shared import display_table, dollars, download_csv, page_heading, page_url, pct
 
@@ -31,7 +32,7 @@ def get_upgrade(run):
 
 
 def upgrade_page(run):
-    page_heading("Model upgrade", "Which additional pre-fight factors improve the UFC forecast?")
+    page_heading("Model research", "See what goes into each prediction and how it scores against Polymarket.")
     try:
         result = get_upgrade(run)
     except ValueError as error:
@@ -39,12 +40,13 @@ def upgrade_page(run):
         return
     common = result["test"].loc[result["test"]["common_test"]]
     final = result["scores"].loc[result["scores"]["sample"].eq("All dates")].set_index("model")
+    factor_overview(result, run["manifest"]["run_id"])
     for col, name in zip(st.columns(3), (STATS, REFERENCE_MODEL, MARKET)):
         row = final.loc[name]
         col.metric(name, pct(row["accuracy"], 2), f"{row['correct']} of {row['fights']} winners", delta_color="off")
     st.caption(f"Same {len(common):,} fights across {common['event_id'].nunique()} cards · "
                f"{common['fight_date'].min()} through {common['fight_date'].max()}")
-    results, factors, fight = st.tabs(["Results", "What we tested", "Inspect a fight"])
+    results, factors, fight = st.tabs(["Backtest results", "Factors and sources", "Inspect a fight"])
     with results:
         score_panel(result, run)
     with factors:
@@ -62,6 +64,26 @@ def upgrade_page(run):
             download_csv("Download market blend search", result["market_search"], f"{model_id}-market-validation.csv")
         st.download_button("Download experiment manifest", json.dumps(result["identity"], indent=2),
                            f"{model_id}.json", "application/json", on_click="ignore")
+
+
+def factor_overview(result, run_id):
+    selected = result["selected"]["group"]
+    terms = FEATURE_GROUPS[selected]
+    st.subheader("What goes into the prediction")
+    st.caption(f"{len(terms)} inputs selected using earlier fights · {selected}")
+    career, performance, opposition = st.columns(3, border=True)
+    career.markdown("**Age and UFC history**")
+    career.write("Age, layoff length, experience, win rate, recent results, height and reach.")
+    performance.markdown("**Striking and grappling**")
+    performance.write("Earlier-bout striking volume and defense, takedowns, submissions and control time.")
+    opposition.markdown("**Opponent quality**")
+    opposition.write("Elo rates fighters against their competition. Added opponent factors compare recent opposition "
+                     "and measure whether results exceeded what Elo expected.")
+    with st.expander("View the exact inputs used by this model"):
+        weights = result["coefficients"][selected]
+        factors = weights["factor"].map(FACTOR_LABELS)
+        display_table(pd.DataFrame({"Input": factors, "Fitted weight": weights["log_odds_per_std"]}))
+    st.markdown(f"[Original research report and first regression]({page_url('factors', run=run_id, study='original')})")
 
 
 def score_panel(result, run):
@@ -115,11 +137,11 @@ def score_panel(result, run):
     st.markdown(f"[Try the tuned regression in Bet sizing]({page_url('results', run=run['manifest']['run_id'], view='sizing', forecast='upgrade')})")
 
 
-def show_calibration(test, sample):
+def show_calibration(test, sample, forecasts_to_plot=(STATS, REFERENCE_MODEL, MARKET)):
     if sample != "All dates":
         test = test.loc[test["fight_date"].str.startswith(sample)]
     series = []
-    for model in (STATS, REFERENCE_MODEL, MARKET):
+    for model in forecasts_to_plot:
         forecasts = test.assign(model_type=model, probability_a=test[model], raw_probability_a=test[model])
         bands, _ = calibration_diagnostic(forecasts, model)
         series.append(bands.assign(forecast=model))

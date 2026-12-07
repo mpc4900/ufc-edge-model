@@ -1,5 +1,41 @@
 # Source and legacy audit
 
+## Pre-UFC records, venue history and fight-week reports
+
+- **Pre-UFC records.** The pinned [Fight Canon database release](https://github.com/Jadevit/fight-canon-db/releases/tag/db-2026-12-06-1926)
+  was verified against its published SHA-256. The repository bundles 29,773
+  fighter-bout records for 2,606 athletes under `research/prefight/`.
+  Extracted rows carry the matching UFCStats fighter ID, Sherdog fighter and
+  bout IDs, promotion, date and result. The extraction requires an exact
+  source alias, a confirmed professional bout, and conservative availability
+  before the athlete's first archived UFC appearance. Current career totals
+  and records without a historical bout link are excluded. The broad archive
+  was assembled retrospectively and coverage can vary by fighter and era.
+  The included license preserves the Fight Canon attribution.
+- **Venue history.** The official UFCStats event locations support previous
+  card country and prior UFC appearances in the current card country. They
+  measure venue continuity and familiarity. Actual departures, training
+  location, travel time and acclimatization require separate evidence.
+- **Fight-week evidence.** The local CSV links contemporaneous public reports
+  to their fight and records the latest verifiable version timestamp. For
+  example, the [Perez interview](https://www.ufc.com/news/alex-perez-grateful-for-the-ride-ufc-qatar)
+  establishes past surgery and recovery, and the [Van profile](https://www.ufc.com/index.php/news/lima-amil-van-fighters-on-rise-ufc-317)
+  establishes a replacement. The updated [UFC 311 article](https://www.ufc.com/news/islam-makhachev-wants-to-eliminate-all-doubt-ufc-311)
+  describes a change reported after the study cutoff. Sparse and selective
+  reporting prevents a reliable injury, replacement, or itinerary coefficient.
+- **Paper strategies.** The fixed comparison includes flat EV, EV weighting,
+  quarter Kelly, a fixed blend of market and model log odds, the market
+  favorite, and a fair coin. The coin's P&L averages cash outcomes on both
+  sides at the actual entry prices. Bootstrap intervals resample UFC cards.
+  [Holmes et al. on MMA forecasts and EV](https://www.sciencedirect.com/science/article/pii/S0169207022000073)
+  and [Baker and McHale on uncertain Kelly inputs](https://pubsonline.informs.org/doi/10.1287/deca.2013.0271)
+
+To rebuild the historical extract, download the pinned release's `canon.db`
+and run `python -m ufc_research.prefight_context /path/to/canon.db`.
+Run `python -m ufc_research.context_study` to fit and replay the follow-up.
+
+## Published reference run
+
 - **UFCStats.** Event dates, bout results, athlete IDs/tape, and round counts
   come from the [Greco1899 historical UFCStats extraction pinned at 35c0f22](https://github.com/Greco1899/scrape_ufc_stats/tree/35c0f2295ca3988d81a88d09fb6a0946b1b3e5f1).
   The direct UFCStats list served an HTML browser check to the automated client.
