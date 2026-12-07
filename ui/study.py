@@ -1,125 +1,215 @@
 """Historical results and readable model explanations."""
 
+from math import floor
+
 import altair as alt
 import pandas as pd
 import streamlit as st
 
+from ufc_research.finance import return_metrics
 from ufc_research.models import MODEL_LABELS
 from ufc_research.runs import HYPOTHESIS, study_ledger
-from ufc_research.finance import return_metrics
+from ufc_research.sources import ROOT
 from ui.dashboard import event_choices
-from ui.shared import display_table, dollars, download_csv, navigate, page_heading, pct, source_link
+from ui.diagnostics import calibration_diagnostic, earlier_backtest, logistic_coefficients
+from ui.scoreboard import UFC_334
+from ui.shared import display_table, dollars, download_csv, navigate, page_heading, page_url, pct, pp, source_link
 
-MODEL_NAMES = {"market": "Polymarket proxy", **MODEL_LABELS}
-ECONOMICS = ("Fans may pay more than the evidence warrants to back an athlete they like. If those prices are "
-             "systematically too high, a disciplined buyer might have an advantage on the other side. "
-             "Informed traders and market makers can remove that discrepancy before the cutoff. "
-             "The study observes prices and outcomes, so it does not identify the actual counterparties or measure fan preference.")
-
-
-def conclusion(economic):
-    roi = economic["estimate"]
-    if roi is None:
-        return "The selected rule produced no settled cash outlay, so the return estimate is undefined."
-    estimate = f"The fixed-budget simulation earned {roi:+.2%} net for each dollar of settled entry cash."
-    p = economic["one_sided_p"]
-    if p is None:
-        return estimate + " There were too few independent cards for the uncertainty calculation."
-    if p < 0.05:
-        return estimate + " The one-sided test supports positive hypothetical returns under the stated assumptions."
-    return estimate + " The one-sided test found insufficient evidence of positive net returns under these assumptions."
+MODEL_NAMES = {"market": "Polymarket", **MODEL_LABELS}
+EQUITY = "#a72b39"
+BLUE = "#255d97"
 
 
 def calibration_chart(frame):
-    frame = frame.assign(model=frame["model_type"].map(MODEL_NAMES))
-    points = alt.Chart(frame).mark_line(point=True).encode(
-        x=alt.X("mean_probability:Q", title="Mean predicted win probability", scale=alt.Scale(domain=[0, 1]),
-                axis=alt.Axis(format="%")),
-        y=alt.Y("observed_win_rate:Q", title="Observed share Fighter A won", scale=alt.Scale(domain=[0, 1]),
-                axis=alt.Axis(format="%")),
-        color=alt.Color("model:N", title="Forecast"),
-        tooltip=[alt.Tooltip("model:N", title="Forecast"),
-                 alt.Tooltip("mean_probability:Q", format=".1%", title="Mean forecast"),
-                 alt.Tooltip("observed_win_rate:Q", format=".1%", title="Actual win rate"),
-                 alt.Tooltip("n:Q", title="Bouts in bin")],
+    frame = frame.assign(range_label=frame["band"].astype(str) + " · " + frame["fights"].astype(str))
+    smallest = min(frame["actual"].min(), frame["predicted"].min(), .45)
+    axis = alt.Axis(format="%", tickCount=7, labelFontSize=12)
+    scale = alt.Scale(domain=[floor(10 * smallest) / 10, 1])
+    y = alt.Y("range_label:N", title="Forecast range · fights", sort=frame["range_label"].tolist(),
+              axis=alt.Axis(labelOverlap=False, labelLimit=170, labelFontSize=12))
+    base = alt.Chart(frame).encode(y=y)
+    gap = base.mark_rule(color="#aebed3", strokeWidth=3).encode(
+        x=alt.X("predicted:Q", title="Win probability or actual win rate", axis=axis, scale=scale),
+        x2="actual:Q",
     )
-    identity = alt.Chart(pd.DataFrame({"x": [0, 1], "y": [0, 1]})).mark_line(color="#777777", strokeDash=[4, 4]).encode(
-        x="x:Q", y="y:Q"
+    dots = base.transform_fold(["predicted", "actual"], as_=["kind", "value"]).mark_point(
+        filled=True, size=128, stroke="white", strokeWidth=1.4
+    ).encode(
+        x=alt.X("value:Q", title="Win probability or actual win rate", axis=axis, scale=scale),
+        color=alt.Color("kind:N", title=None, scale=alt.Scale(domain=["predicted", "actual"], range=[BLUE, "#087052"]),
+                        legend=alt.Legend(orient="top", labelExpr="datum.label === 'predicted' ? 'Average forecast' : 'Actual win rate'")),
+        shape=alt.Shape("kind:N", legend=None,
+                        scale=alt.Scale(domain=["predicted", "actual"], range=["circle", "diamond"])),
+        tooltip=[alt.Tooltip("band:N", title="Forecast range"), alt.Tooltip("predicted:Q", title="Average forecast", format=".1%"),
+                 alt.Tooltip("actual:Q", title="Actual win rate", format=".1%"), alt.Tooltip("fights:Q", title="Fights")],
     )
-    return (identity + points).properties(height=350)
+    return (gap + dots).properties(height=244).configure_view(stroke=None)
 
 
-def results_page(run):
-    page_heading("Historical Results", "The locked chronological research result, with one observation per dated UFC bout.")
-    metrics, config = run["metrics"], run["config"]
-    economic, protocol, test = (metrics[key] for key in ("economic", "protocol", "test"))
-    run_id = run["manifest"]["run_id"]
-    st.markdown(HYPOTHESIS)
-    st.caption(f"Common forecast comparison {test['first']} through {test['last']} · {test['common_cards']} UFC cards. "
-               f"Train, calibration and model-selection bouts {metrics['split_counts']['train']:,}, "
-               f"{metrics['split_counts']['calibration']:,} and {metrics['split_counts']['selection']:,}, respectively.")
-    st.info(conclusion(economic))
+def results_page(run, models):
+    metrics = run["metrics"]
+    economic, test = metrics["economic"], metrics["test"]
+    page_heading("Backtest", "See what the model predicted and how the paper strategy performed.")
+    st.caption(f"{test['common_bouts']:,} fights on {test['common_cards']} cards had a saved forecast and two usable "
+               f"market prices, from {test['first']} through {test['last']}.")
     cols = st.columns(4)
-    cols[0].metric("Common test bouts", f"{test['common_bouts']:,}")
-    cols[1].metric("Paper positions selected", f"{economic['positions']:,}")
-    cols[2].metric("Simulated net P&L", dollars(economic["net_profit"]))
-    cols[3].metric("Simulated net ROI", pct(economic["estimate"], 2))
-    forecast_tab, returns_tab, ledger_tab = st.tabs(["Forecast scores", "Paper returns", "Decision ledger"])
-    with forecast_tab:
-        st.subheader("Forecasts on the same fights")
-        st.caption("Smaller Brier score and log loss are better. Positive Brier improvement favors the model over Polymarket.")
-        table = run["scores"].assign(Forecast=run["scores"]["model_type"].map(MODEL_NAMES))
-        cols = {"Forecast": "Forecast", "n": "Test bouts", "events": "Cards", "brier": "Brier score", "log_loss": "Log loss",
-                "accuracy": "Accuracy", "brier_improvement": "Brier gain vs market", "improvement_low": "95% lower",
-                "improvement_high": "95% upper"}
-        display_table(table[list(cols)].rename(columns=cols), column_config={
-            key: st.column_config.NumberColumn(format="%.4f") for key in
-            ("Brier score", "Log loss", "Brier gain vs market", "95% lower", "95% upper")
-        } | {"Accuracy": st.column_config.NumberColumn(format="percent")})
-        download_csv("Download forecast scores", run["scores"], f"{run_id}-forecast-scores.csv")
-        st.subheader("Calibration")
-        st.markdown("Near the diagonal, bouts forecast at a given probability win about that often. Check bin counts before interpreting sparse points.")
-        st.altair_chart(calibration_chart(run["calibration"]), width="stretch")
-        with st.expander("Calibration bin counts"):
-            display_table(run["calibration"])
-            download_csv("Download calibration bins", run["calibration"], f"{run_id}-calibration.csv")
-    with returns_tab:
-        st.subheader("Fixed-budget hypothetical positions")
-        st.markdown(f"{MODEL_NAMES[protocol['primary_model']]} required at least "
-                    f"${protocol['threshold']:.2f}/share in expected value after "
-                    f"${config['cost_per_share']:.2f}/share assumed entry friction. "
-                    f"Each selected bout uses ${config['cash_budget']:.0f} including friction.")
-        st.caption(f"{economic['eligible_paired']} opportunities had paired quotes and a forecast. "
-                   f"{economic['positions']} positions selected, {economic['settled']} settled, "
-                   f"{economic['unsupported_settlement']} with an unsupported settlement kept in the ledger.")
-        st.markdown(f"**95% card-bootstrap interval {pct(economic['ci_low'], 2)} to {pct(economic['ci_high'], 2)}** · "
-                    f"SE {pct(economic['se'], 2)} · one-sided p = "
-                    + (f"{economic['one_sided_p']:.3f}" if economic['one_sided_p'] is not None else "—")
-                    + f" · {economic['clusters']} resampled UFC cards.")
-        st.caption(f"Gross cash P&L {dollars(economic['gross_profit'])}; assumed costs {dollars(economic['entry_fees'])}; "
-                   f"settled initial cash outlay {dollars(economic['initial_cash_outlay'])}. "
-                   "Prices are indicative observations with no historical depth or matched historical fee schedule.")
-        settled = run["ledger"].loc[run["ledger"]["settlement_status"].eq("settled")]
-        if len(settled):
-            daily = settled.groupby("fight_date")["net_profit"].sum().cumsum().rename("Cumulative cash P&L").reset_index()
-            daily["fight_date"] = pd.to_datetime(daily["fight_date"])
-            st.altair_chart(alt.Chart(daily).mark_line(color="#a62227", strokeWidth=2.8).encode(
-                x=alt.X("fight_date:T", title="UFC card date"),
-                y=alt.Y("Cumulative cash P&L:Q", title="Cumulative cash P&L (USD)"),
-                tooltip=["fight_date:T", alt.Tooltip("Cumulative cash P&L:Q", format="$,.2f")],
-            ).properties(height=300), width="stretch")
-            st.caption("The chart adds settled simulation dollars by card date. It uses a fixed budget per position.")
-            st.write(f"The three largest gains contribute {pct(economic.get('top_3_share_of_gains'))} of positive cash P&L. "
-                     f"The three largest losses contribute {pct(economic.get('bottom_3_share_of_losses'))} of losses.")
-        st.subheader("Robustness")
+    cols[0].metric("Net return", pct(economic["estimate"], 2))
+    cols[1].metric("Net profit / loss", dollars(economic["net_profit"]))
+    cols[2].metric("Settled paper positions", f"{economic['settled']:,} / {economic['positions']:,}")
+    cols[3].metric("Cash committed", dollars(economic["initial_cash_outlay"]))
+    panels = {"returns": "Paper returns", "accuracy": "Accuracy & calibration", "regression": "Logistic regression",
+              "ledger": "Decision ledger"}
+    default = panels.get(st.query_params.get("view"), panels["returns"])
+    returns, accuracy, regression, ledger = st.tabs(list(panels.values()), default=default)
+    with returns:
+        returns_view(run)
+    with accuracy:
+        accuracy_view(run)
+    with regression:
+        regression_view(run, models["historical"]["logistic"])
+    with ledger:
+        ledger_view(run)
+
+
+def returns_view(run):
+    metrics, config = run["metrics"], run["config"]
+    economic, protocol = metrics["economic"], metrics["protocol"]
+    run_id = run["manifest"]["run_id"]
+    st.subheader("Cumulative profit and loss")
+    st.markdown(f"The strategy finished **{dollars(economic['net_profit'])}** after assumed costs. "
+                f"Its 95% return interval runs from **{pct(economic['ci_low'], 2)} to {pct(economic['ci_high'], 2)}**. "
+                "The range includes both gains and losses.")
+    settled = run["ledger"].loc[run["ledger"]["settlement_status"].eq("settled")]
+    if len(settled):
+        daily = settled.groupby("fight_date")["net_profit"].sum().cumsum().rename("Cumulative profit / loss").reset_index()
+        daily["fight_date"] = pd.to_datetime(daily["fight_date"])
+        line = alt.Chart(daily).mark_line(color=EQUITY, strokeWidth=3).encode(
+            x=alt.X("fight_date:T", title=None, axis=alt.Axis(format="%b %Y")),
+            y=alt.Y("Cumulative profit / loss:Q", title="Cumulative P&L", axis=alt.Axis(format="$,.0f")),
+            tooltip=["fight_date:T", alt.Tooltip("Cumulative profit / loss:Q", format="$,.2f")],
+        )
+        zero = alt.Chart(pd.DataFrame({"value": [0]})).mark_rule(color="#8192a8").encode(y="value:Q")
+        st.altair_chart((zero + line).properties(height=310).configure_view(stroke=None), width="stretch")
+    st.caption(f"Settled positions made {dollars(economic['gross_profit'])} before {dollars(economic['entry_fees'])} "
+               "in assumed costs. The study used recorded prices without a historical order book or verified fee schedule.")
+
+    with st.expander("Why did the original backtest show a gain?"):
+        earlier = earlier_backtest(ROOT)
+        if earlier:
+            old_return = earlier["net"] / earlier["stake"]
+            st.markdown(f"**Original UFC 330 paper ledger · {pct(old_return, 1)} on {earlier['positions']} settled positions.** "
+                        f"It recorded {dollars(earlier['net'])} on {dollars(earlier['stake'])} staked. "
+                        f"The two biggest gains added {dollars(earlier['largest_two_gains'])}.")
+            st.markdown(f"**Current historical backtest · {pct(economic['estimate'], 2)} on {economic['settled']} settled positions.** "
+                        f"It applies one fixed-$100 rule across the {economic['clusters']} cards in the return comparison. "
+                        "The original ledger used its recorded stakes and prices from a single card.")
+            original_cards = run["data"].loc[run["data"]["event"].eq(earlier["event"]), "event_id"].unique()
+            replay = run["ledger"][run["ledger"]["event_id"].isin(original_cards)]
+            if len(original_cards) == 1 and len(replay):
+                current_card = return_metrics(replay, config, inference=False)
+                url = page_url("events", run=run_id, event=original_cards[0], mode="historical")
+                st.markdown(f"**UFC 330 under the current rule · {pct(current_card['estimate'], 1)}** "
+                            f"across {current_card['settled']} settlements. "
+                            f"[See the same card in the new backtest]({url}).")
+            st.caption(f"The earlier model's separate forecast test reported {pct(earlier['forecast_accuracy'], 2)} winner accuracy "
+                       f"on {earlier['forecast_fights']} bouts. It measured picks. The paper-ledger ROI came from {earlier['positions']} settlements.")
+            st.link_button("Original paper records", source_link(run, "seed_prediction_log.csv"))
+        else:
+            st.info("The earlier model card and paper ledger are available in the project repository.")
+    with st.expander("Rules, costs & uncertainty"):
+        standard_error = f"{100 * economic['se']:.2f} percentage points" if economic["se"] is not None else "unavailable"
+        p_value = f"{economic['one_sided_p']:.3f}" if economic["one_sided_p"] is not None else "unavailable"
+        st.write(f"{MODEL_NAMES[protocol['primary_model']]} required ${protocol['threshold']:.2f}/share in expected value after "
+                 f"${config['cost_per_share']:.2f}/share in assumed costs. Each position committed "
+                 f"{dollars(config['cash_budget'])} including those costs.")
+        st.caption(f"{economic['eligible_paired']} opportunities had quotes for both fighters. "
+                   f"{economic['unsupported_settlement']} selected position had an unsupported settlement. "
+                   f"The confidence interval resamples {economic['clusters']} UFC cards. Standard error "
+                   f"{standard_error}. One-sided p-value {p_value}.")
         summary = run["robustness"][["scenario", "positions", "settled", "net_profit", "estimate"]]
-        display_table(summary.rename(columns={"estimate": "ROI", "net_profit": "Net cash P&L"}),
+        display_table(summary.rename(columns={"scenario": "Scenario", "positions": "Positions", "settled": "Settled",
+                                              "estimate": "ROI", "net_profit": "Net P&L"}),
                       column_config={"ROI": st.column_config.NumberColumn(format="percent")})
         download_csv("Download robustness table", run["robustness"], f"{run_id}-robustness.csv")
-        st.caption("Fee scenarios recalculate both eligibility and shares. The strict rule requires both observations within "
-                   f"{config['strict_quote_age_hours']} hours. All reference quotes are Data API v2.")
-    with ledger_tab:
-        ledger_view(run)
+
+
+def accuracy_view(run):
+    run_id = run["manifest"]["run_id"]
+    scores = run["scores"].copy()
+    scores["Forecast"] = scores["model_type"].map(MODEL_NAMES)
+    st.subheader("How often did each forecast get the winner right?")
+    st.caption("Every row uses the same fights. Accuracy counts winners. Brier score and log loss also judge the probabilities, and lower is better.")
+    labels = {"Forecast": "Forecast", "n": "Fights", "brier": "Brier score", "log_loss": "Log loss", "accuracy": "Winner accuracy"}
+    display_table(scores[list(labels)].rename(columns=labels), column_config={
+        "Brier score": st.column_config.NumberColumn(format="%.4f"),
+        "Log loss": st.column_config.NumberColumn(format="%.4f"),
+        "Winner accuracy": st.column_config.NumberColumn(format="percent"),
+    })
+    download_csv("Download forecast scores", run["scores"], f"{run_id}-forecast-scores.csv")
+
+    st.subheader("Do the probabilities match what happened?")
+    st.markdown("If a model gives its pick a 60% chance, picks like that should win around 60 times out of 100. "
+                "A short gap between the two dots means the estimate was close to the observed win rate.")
+    preferred = run["metrics"]["protocol"]["primary_model"]
+    model = st.selectbox("Forecast to inspect", list(MODEL_NAMES), index=list(MODEL_NAMES).index(preferred),
+                         format_func=MODEL_NAMES.get)
+    bands, brier = calibration_diagnostic(run["predictions"], model)
+    if bands.empty:
+        st.info("This forecast has no common test fights.")
+        return
+    example = bands.loc[bands["fights"].idxmax()]
+    st.html(f'<div class="evidence-callout">In the <strong>{example["band"]}</strong> range, '
+            f'{MODEL_NAMES[model]} picks won <strong>{example["wins"]} of {example["fights"]}</strong> '
+            f'({pct(example["actual"])}). The average forecast was <strong>{pct(example["predicted"])}</strong>.</div>')
+    st.altair_chart(calibration_chart(bands), width="stretch", height=328)
+    st.caption("Each range groups picks by their own forecast, so the fights in a range can vary by forecast. Small groups can swing sharply.")
+    if model != "market":
+        st.caption(f"Held-out Brier score before adjustment {brier['raw_probability_a']:.4f} and after adjustment "
+                   f"{brier['probability_a']:.4f}. The adjustment was learned on earlier fights.")
+    with st.expander("See the counts behind the chart"):
+        table = bands.rename(columns={"band": "Forecast range", "fights": "Fights", "wins": "Picked winners",
+                                       "predicted": "Average forecast", "actual": "Actual win rate", "gap_pp": "Gap"})
+        for column in ("Average forecast", "Actual win rate"):
+            table[column] = table[column].map(pct)
+        table["Gap"] = table["Gap"].map(pp)
+        display_table(table)
+        download_csv("Download calibration bins", bands, f"{run_id}-{model}-pick-calibration.csv")
+
+
+def regression_view(run, artifact):
+    card = run["model_cards"]["historical"]["logistic"]
+    coefficients, intercept = logistic_coefficients(artifact)
+    st.subheader("What did the logistic regression learn?")
+    st.markdown("It starts with the differences between the two fighters. The fitted weights move the score toward "
+                "one fighter or the other. The model then turns that score into a win probability.")
+    st.caption(f"{card['training_rows']:,} training fights and {card['calibration_rows']:,} calibration fights. "
+               f"The final probabilities use a calibration slope of {card['calibration_slope']:.2f}.")
+    shown = coefficients[coefficients["term"].str.endswith("_diff")
+                         & ~coefficients["term"].str.startswith("missingindicator_")].head(8).copy()
+    shorter = {"Opponent-adjusted rating": "Opponent rating", "Significant strikes landed": "Strikes landed/min",
+               "Significant strikes absorbed": "Strikes absorbed/min", "Significant striking accuracy": "Strike accuracy",
+               "Significant striking defense": "Strike defense"}
+    shown["input"] = shown["input"].replace(shorter)
+    shown["direction"] = shown["coefficient"].map(lambda number: "Raises A's score" if number > 0 else "Lowers A's score")
+    chart = alt.Chart(shown).mark_bar(cornerRadiusEnd=3).encode(
+        x=alt.X("coefficient:Q", title="Change in log-odds per standard deviation",
+                axis=alt.Axis(tickCount=7, labelFontSize=12)),
+        y=alt.Y("input:N", title=None, sort=shown["input"].tolist(),
+                axis=alt.Axis(labelLimit=165, labelOverlap=False, labelFontSize=12)),
+        color=alt.Color("direction:N", title=None, scale=alt.Scale(
+            domain=["Raises A's score", "Lowers A's score"], range=[BLUE, EQUITY]), legend=alt.Legend(orient="top")),
+        tooltip=[alt.Tooltip("input:N", title="Input"), alt.Tooltip("coefficient:Q", format=".4f", title="Weight")],
+    ).properties(height=245).configure_view(stroke=None)
+    st.altair_chart(chart, width="stretch", height=327)
+    st.caption("A positive weight favors Fighter A as their input advantage increases. The weights describe associations in "
+               "this fitted model. Fight breakdown shows the actual contribution of each input for a specific pick.")
+    with st.expander("Full coefficients and calculation"):
+        st.write(f"The fitted intercept is {intercept:+.5f}. Multiply each standardized input by its weight, add them up, "
+                 "then apply the logistic function. The forecast combines both fighter orders before calibration.")
+        display_table(coefficients[["input", "term", "coefficient"]].rename(
+            columns={"input": "Input", "term": "Model field", "coefficient": "Weight"}), height=336)
+        download_csv("Download regression coefficients", coefficients.drop(columns="absolute"),
+                     f"{run['manifest']['run_id']}-logistic-coefficients.csv")
 
 
 def reset_ledger_scenario():
@@ -137,15 +227,16 @@ def ledger_view(run):
     st.subheader("Prediction and decision records")
     st.caption("Display filters change the rows and download below. The published figures above use the locked reference.")
     form_epoch = st.session_state.get("ledger_form_epoch", 0)
-    with st.form(f"scenario_{form_epoch}"):
-        a, b, c = st.columns(3)
-        model = a.selectbox("Scenario model", list(MODEL_LABELS), index=list(MODEL_LABELS).index(primary),
-                            format_func=MODEL_NAMES.get)
-        cost = b.number_input("Scenario friction per share", min_value=0.0, max_value=0.50,
-                              value=config["cost_per_share"], step=0.01)
-        ev = c.number_input("Scenario net EV threshold", min_value=0.0, max_value=0.50, value=threshold, step=0.01)
-        apply = st.form_submit_button("Apply exploratory scenario")
-    st.button("Reset to reference settings", on_click=reset_ledger_scenario)
+    with st.expander("Try a different strategy"):
+        with st.form(f"scenario_{form_epoch}"):
+            a, b, c = st.columns(3)
+            model = a.selectbox("Scenario model", list(MODEL_LABELS), index=list(MODEL_LABELS).index(primary),
+                                format_func=MODEL_NAMES.get)
+            cost = b.number_input("Scenario friction per share", min_value=0.0, max_value=0.50,
+                                  value=config["cost_per_share"], step=0.01)
+            ev = c.number_input("Scenario net EV threshold", min_value=0.0, max_value=0.50, value=threshold, step=0.01)
+            apply = st.form_submit_button("Apply exploratory scenario")
+        st.button("Reset to reference settings", on_click=reset_ledger_scenario)
     if apply:
         st.session_state["ledger_scenario"] = (run_id, model, cost, ev)
     scenario_key = st.session_state.get("ledger_scenario")
@@ -158,7 +249,7 @@ def ledger_view(run):
         work = locked
         st.caption("Showing locked reference decisions.")
     meta = run["data"][["bout_id", "weight_class", "event", "cutoff_utc", "market_probability_a",
-                        "quote_raw_id_a", "quote_raw_id_b", "observed_a", "observed_b", "winner"]]
+                        "quote_raw_id_a", "quote_raw_id_b", "observed_a", "observed_b", "winner", "result_status"]]
     work = work.merge(meta, on="bout_id", validate="one_to_one")
     fields = st.columns(3)
     text = fields[0].text_input("Search fighter or card")
@@ -185,9 +276,15 @@ def ledger_view(run):
                 f"{summary['settled']} settled · {dollars(summary['net_profit'])} net P&L · {pct(summary['estimate'], 2)} ROI.")
     if work.empty:
         st.info("No matching rows. Clear the search and return the filters to their All settings.")
-    table_cols = ["fight_date", "event", "fighter_a", "fighter_b", "cutoff_utc", "probability_a", "price_a", "price_b",
-                  "decision", "selected_fighter", "entry_fees", "winner", "settlement_status", "gross_profit", "net_profit"]
-    display_table(work.sort_values(["fight_date", "bout_id"], ascending=False)[table_cols], height=420)
+    table = work.sort_values(["fight_date", "bout_id"], ascending=False).copy()
+    table["Fight"] = table["fighter_a"] + " vs " + table["fighter_b"]
+    table["Official result"] = table["winner"].fillna(table["result_status"].str.capitalize())
+    table["Paper decision"] = table["selected_fighter"].where(table["decision"].eq("POSITION"), "Passed")
+    table["Entry price"] = table["entry_price"].where(table["decision"].eq("POSITION")).map(pct)
+    table["Net P&L"] = table["net_profit"].map(dollars)
+    display_table(table.rename(columns={"fight_date": "Date", "event": "Card"})[
+        ["Date", "Fight", "Official result", "Paper decision", "Entry price", "Net P&L", "Card"]
+    ], height=420)
     download_csv("Download displayed decision records", work, f"{run_id}-displayed-ledger.csv")
     if work.empty:
         return
@@ -200,46 +297,41 @@ def ledger_view(run):
             navigate("fight", event=selected["event_id"], bout=bout, model=primary, mode="historical")
 
 
+
 def about_page(run):
-    page_heading("How It Works", "From public bout records to a test of prices and hypothetical cash returns.")
-    st.markdown(HYPOTHESIS)
-    st.write(ECONOMICS)
-    st.write(conclusion(run["metrics"]["economic"]))
-    st.subheader("Follow the numbers")
-    st.markdown("""
-1. **Find the contract.** Match both named outcomes and the advertised date to one UFCStats bout and card.
-2. **Set the information cutoff.** Use midnight UTC the day before the card. An earlier bout enters the inputs only after its conservative result-availability time.
-3. **Calculate fighter differences.** Pool earlier strike and takedown counts, divide by time or attempts, and include experience, recent results, rating and age-at-date. Separately record missing measurements.
-4. **Estimate and calibrate.** Fit on earlier dates. Later development cards turn raw scores into calibrated probabilities and select the primary model. Entire cards move together through the splits.
-5. **Compare and settle.** Normalize paired token prices for forecast comparison. Use each chosen token's actual indicative price for the hypothetical purchase. Subtract assumed friction, then aggregate cash P&L over settled positions.
-6. **Quantify uncertainty.** Resample UFC cards. Each draw recomputes net cash P&L divided by initial cash including assumed costs.
-    """)
-    st.subheader("Read the implementation")
-    modules = [
-        ("Collect public source records", "sources", "collect_inventory · collect_histories"),
-        ("Verify identities and price timing", "data", "match_markets · eligible_point"),
-        ("Reconstruct earlier-bout inputs", "features", "build_features · earlier_bouts"),
-        ("Fit, calibrate and predict", "models", "fit_models · predict · explain_prediction"),
-        ("Select, account and evaluate", "finance", "select_positions · cash_math · cluster_ratio"),
-        ("Read and finalize immutable runs", "runs", "run_research · verify_artifacts"),
-        ("Download the calculation evidence", "exports", "fight_evidence · reproduction_bundle"),
-        ("Refresh UFC schedules and CLOB books", "live", "upcoming_cards · refresh_prices"),
+    page_heading("How it works", "From fighter stats to a pick, then from the pick to a paper backtest.")
+    st.subheader("Follow one fight")
+    steps = st.columns(3)
+    steps[0].markdown("**1. Compare the fighters**  \nUse only earlier UFC fights to compare results, reach, age, striking, and other stats.")
+    steps[1].markdown("**2. Make a pick**  \nThe regression turns those differences into a win chance. "
+                      "The fighter with the higher chance is the model’s pick.")
+    steps[2].markdown("**3. Check the result**  \nFight cards shows the winner and both pre-fight estimates. "
+                      "Backtest shows the costs and cash outcomes across many cards.")
+    run_id = run["manifest"]["run_id"]
+    link = page_url("events", run=run_id, event=UFC_334, mode="historical")
+    st.markdown(f"[Open UFC 334 results]({link})")
+
+    st.subheader("Screens from the website")
+    guide = [
+        ("Fight cards", "fight-cards.jpg", "Start with the main event. Use the table to see who won each fight."),
+        ("Backtest", "backtest.jpg", "Follow the running profit or loss. Open Decision ledger to inspect the underlying positions."),
+        ("Calibration", "calibration.jpg", "Compare predicted odds with how often the picks actually won."),
+        ("Regression", "regression.jpg", "See the fitted weights and download the full coefficient table."),
     ]
-    for label, module, functions in modules:
-        st.markdown(f"**{label}** · `{functions}` · [source]({source_link(run, f'ufc_research/{module}.py')})")
-    with st.expander("Glossary"):
-        st.markdown("""
-- **Percentage point** — a probability of 55% is five points above 50%.
-- **Brier score** — mean squared distance between a win probability and the 0/1 outcome.
-- **Log loss** — average negative log probability given to what happened.
-- **Calibration** — how often outcomes happen at a stated predicted probability.
-- **Out-of-sample** — model evaluation on fights outside fitting, calibration and model selection.
-- **Quote age** — time between the observation or bucket start and the comparison cutoff.
-- **Spread** — best ask minus best bid. **Slippage** is the difference between expected and attainable prices for a size.
-- **ROI** — net cash P&L divided by entry cash including entry cost.
-- **Standard error** — variability of the estimated effect across repeated samples, estimated here by resampling cards.
-- **Confidence interval** — sampled range from a procedure designed to capture the unknown effect with specified coverage.
-- **P-value** — under a stated null model, how unusual the observed statistic or a more extreme one would be.
-        """)
-    st.caption("Predicting many winners can lose money if their prices are expensive. These simulated prices, historical "
-               "cost assumptions, and selected market coverage limit inference. Failure to reject nonpositive returns under this rule offers limited evidence about broader market efficiency.")
+    assets = ROOT / "ui" / "assets"
+    available_screens = [(label, name, caption) for label, name, caption in guide if (assets / name).is_file()]
+    if available_screens:
+        for panel, (_, name, caption) in zip(st.tabs([item[0] for item in available_screens]), available_screens):
+            with panel:
+                st.image(str(assets / name), caption=caption, width="stretch")
+    else:
+        st.caption("The fight cards and backtest are available from the sidebar.")
+    with st.expander("Research question, timing & sources"):
+        st.markdown(HYPOTHESIS)
+        st.write("Fan demand can lift a fighter’s price. Informed traders or market makers can offset that demand. "
+                 "The data record prices and results without identifying who placed the trades.")
+        st.write("The historical cutoff is midnight UTC on the day before the card. Earlier cards train the model. "
+                 "Separate periods set calibration and select the model before the final test.")
+        st.markdown(f"[Model source code]({source_link(run, 'ufc_research/models.py')}) · "
+                    f"[Backtest source code]({source_link(run, 'ufc_research/finance.py')}) · "
+                    f"[Data and source notes]({source_link(run, 'research/SOURCES.md')})")

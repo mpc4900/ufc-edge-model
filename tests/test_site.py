@@ -32,15 +32,52 @@ def test_live_failure_preserves_successful_quotes_and_isolates_sessions():
         next(button for button in app.button if button.label == "Refresh market prices").click().run()
         assert not app.exception
         assert "Last successful retrieval" in " ".join(c.value for c in app.caption)
-        fresh = app.dataframe[0].value
-        assert fresh["Edge"].iloc[0] == "+3.0 pp"
+        fresh = next(element.proto.body for element in app.get("html") if "Fight card and results" in element.proto.body)
+        assert "58.0%" in fresh and "cached / stale" not in fresh
         next(button for button in app.button if button.label == "Refresh market prices").click().run()
         assert not app.exception
         assert "SOURCE_UNAVAILABLE (503)" in app.warning[0].value
-        stale = app.dataframe[0].value
-        assert stale["Polymarket %"].iloc[0] == "58.0%"
-        assert stale["Edge"].iloc[0] == "—"
-        assert "cached / stale quote" in stale["Status"].iloc[0]
+        stale = next(element.proto.body for element in app.get("html") if "Fight card and results" in element.proto.body)
+        assert "58.0%" in stale and "cached / stale quote" in stale
+        suspended = dashboard.comparison(forecast.merge(book, on="bout_id"), current=True, force_stale=True)
+        assert pd.isna(suspended["edge_pp"].iloc[0])
         second.run()
         assert not second.exception
         assert next(radio.value for radio in second.radio if radio.label == "Event group") == "Historical"
+
+
+
+def test_historical_card_shows_main_event_and_draw_without_changing_forecasts():
+    app = AppTest.from_file(ROOT / "app.py", default_timeout=35)
+    app.query_params.update({"page": "events", "event": "402ea3b5ee233852"})
+    app.run()
+    assert not app.exception
+    hero = next(element.proto.body for element in app.get("html") if 'aria-label="Main event"' in element.proto.body)
+    assert "Ciryl Gane" in hero and "Josh Hokit" in hero and "Unanimous decision" in hero
+    assert "60.8%" in hero and "63.5%" in hero
+    card = next(element.proto.body for element in app.get("html") if "Fight card and results" in element.proto.body)
+    assert card.index("Ciryl Gane") < card.index("Kayla Harrison")
+    assert "Lost</span> Josh Hokit" in card
+    assert "Draw" in card and "Uros Medic" in card
+    assert "Pick lost" in card and "-$100.00" in card
+
+
+def test_legacy_paper_ledger_matches_old_workbook_headline():
+    from ui.diagnostics import earlier_backtest
+
+    result = earlier_backtest(ROOT)
+    assert result["positions"] == 9 and result["events"] == 1
+    assert round(result["net"], 2) == 3304.59
+    assert result["stake"] == 1796
+    assert result["forecast_fights"] == 835
+
+
+def test_calibration_bands_count_the_fighter_picked_on_each_side():
+    from ui.diagnostics import calibration_diagnostic
+
+    data = pd.DataFrame({"model_type": ["logistic"] * 4, "common_test": [True, True, True, False],
+                         "probability_a": [.61, .37, .64, .63],
+                         "raw_probability_a": [.55, .40, .67, .54], "y": [1, 0, 0, 1]})
+    bands, brier = calibration_diagnostic(data, "logistic")
+    assert len(bands) == 1 and bands.iloc[0]["fights"] == 3 and bands.iloc[0]["wins"] == 2
+    assert round(brier["probability_a"], 4) == round((.39**2 + .37**2 + .64**2) / 3, 4)

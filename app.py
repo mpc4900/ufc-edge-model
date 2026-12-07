@@ -29,10 +29,11 @@ def main():
             if "navigation" not in st.session_state:
                 incoming = st.query_params.get("page", "events")
                 st.session_state["navigation"] = incoming if incoming in NAV else "events"
-            page = st.radio("Research views", list(NAV), format_func=NAV.get, key="navigation")
-            selected_run = st.selectbox("Research run", list(choices), index=list(choices).index(requested)
-                                        if requested in choices else 0, key="research_run")
-            st.caption("American University · Quantitative Methods and Data Analysis in Finance")
+            page = st.radio("Pages", list(NAV), format_func=NAV.get, key="navigation", label_visibility="collapsed")
+            selected_run = (st.selectbox("Research run", list(choices), index=list(choices).index(requested)
+                                         if requested in choices else 0, key="research_run")
+                            if len(choices) > 1 else reference)
+
         folder = choices[selected_run]
         manifest_hash = reference_manifest(folder)
         with st.spinner("Loading the checksummed research run…"):
@@ -49,8 +50,8 @@ def main():
         if st.query_params.get(key) != value:
             st.query_params[key] = value
     with st.sidebar:
-        st.caption(f"{run['manifest']['mode'].replace('_', ' ').title()} · snapshot saved {snapshot['created_at']} UTC")
-        with st.expander("Research provenance"):
+        with st.expander("Research run & sources"):
+            st.caption(run["manifest"]["mode"].replace("_", " ").title())
             st.write(run["manifest"]["run_id"])
             st.write(run["manifest"]["snapshot_id"])
             st.write(run["manifest"]["config_hash"])
@@ -59,7 +60,7 @@ def main():
     elif page == "fight":
         dashboard.fight_page(run, models)
     elif page == "results":
-        study.results_page(run)
+        study.results_page(run, models)
     elif page == "run":
         operations.run_page(run, folder, models)
     elif page == "about":

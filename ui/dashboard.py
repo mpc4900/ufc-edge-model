@@ -9,7 +9,8 @@ from ufc_research.features import CONTEXT_FEATURES, FEATURE_INFO, earlier_bouts
 from ufc_research.finance import cash_math
 from ufc_research.models import MODEL_LABELS, explain_prediction
 from ufc_research.sources import SNAPSHOT
-from ui.shared import (MARKET, display_table, dollars, download_csv, eastern, navigate, page_heading, pct, pp,
+from ui import scoreboard
+from ui.shared import (MARKET, display_table, download_csv, eastern, navigate, page_heading, pct, pp,
                        persisted_choice, persist_choice, source_link)
 
 
@@ -23,9 +24,8 @@ def now_utc():
 
 
 def event_choices(run):
-    reference = run["data"]
-    matched = reference[reference["market_id"].notna() & reference["fight_date"].ge(run["config"]["test_start"])]
-    cards = matched[["event_id", "event", "fight_date"]].drop_duplicates().sort_values("fight_date", ascending=False)
+    cards = run["data"][["event_id", "event", "fight_date"]].drop_duplicates()
+    cards = cards.sort_values(["fight_date", "event"], ascending=[False, True])
     return dict(zip(cards["event_id"], cards["fight_date"] + " · " + cards["event"]))
 
 
@@ -35,7 +35,9 @@ def historical_event(run, event_id, model):
     relevant = predictions[predictions["model_type"].eq(model) & predictions["event_id"].eq(event_id)]
     prediction_columns = ["bout_id", "probability_a", "probability_b", "raw_probability_a", "prediction_id",
                           "model_id", "mode", "partition"]
-    return results.merge(relevant[prediction_columns], on="bout_id", how="left", validate="one_to_one")
+    frame = results.merge(relevant[prediction_columns], on="bout_id", how="left", validate="one_to_one")
+    order = scoreboard.card_order(SNAPSHOT / "ufc_fight_results.csv.gz", run["manifest"]["snapshot_id"])
+    return scoreboard.add_archived_results(frame, order, run["ledger"])
 
 
 def combined_current(frame, books):
@@ -65,6 +67,7 @@ def comparison(frame, current=False, force_stale=False):
         start = pd.to_datetime(result.get("scheduled_start", pd.Series(index=result.index, dtype="object")),
                                utc=True, errors="coerce")
         started = start.le(now_utc())
+        result["quotes_suspended"] = force_stale | started | stale
         result["display_quote_status"] = np.select([started, stale], ["card start gate passed", "cached / stale quote"],
                                                   default=side_status)
         result["market_pick"] = np.where(picks_a, ask_a, ask_b)
@@ -79,9 +82,14 @@ def comparison(frame, current=False, force_stale=False):
         result["edge_pp"] = 100 * (result["model_pick"] - result["market_pick"])
         result["display_quote_status"] = result["quote_status"]
         result["display_quote_basis"] = MARKET
+    forecast_status = result["feature_status"].replace({
+        "eligible": "No saved forecast",
+        "insufficient prior UFC history": "Insufficient UFC history",
+    })
+    result["forecast_status"] = forecast_status
     result["display_status"] = np.select(
         [~has_model, result["edge_pp"].notna(), result["display_quote_status"].fillna("").ne("")],
-        [result["feature_status"], "comparison available", result["display_quote_status"].fillna("")],
+        [forecast_status, "comparison available", result["display_quote_status"].fillna("")],
         default="market price unavailable",
     )
     result["fight"] = result["fighter_a"] + " vs " + result["fighter_b"]
@@ -89,7 +97,7 @@ def comparison(frame, current=False, force_stale=False):
 
 
 def event_page(run, models):
-    page_heading("Event Dashboard", "Compare the model’s pick on each bout with the corresponding Polymarket price.")
+    page_heading("Fight cards", "See who won and compare the result with the pre-fight forecast.")
     groups = ["Historical", "Current / Upcoming"]
     view = st.radio("Event group", groups, index=1 if st.query_params.get("mode") == "current" else 0,
                     horizontal=True, key="event_group")
@@ -112,11 +120,21 @@ def event_page(run, models):
 
     event_ids = list(choices)
     if not event_ids:
-        st.info("This run has no verified events in its test dates.")
+        st.info("This run has no archived cards.")
         return
     event = st.selectbox("Event", event_ids, format_func=choices.get, key=f"event_{current}_{run['manifest']['run_id']}",
                          index=persisted_choice(f"event_{current}", event_ids, "event"))
     persist_choice(f"event_{current}", "event", event)
+    if not current:
+        with st.expander("View options"):
+            keys = list(MODEL_LABELS)
+            option = st.selectbox("Historical model", keys, format_func=MODEL_LABELS.get,
+                                  key=f"event_model_{run['manifest']['run_id']}",
+                                  index=persisted_choice("historical_model", keys, "model",
+                                                         fallback=keys.index(run["metrics"]["protocol"]["primary_model"])))
+            persist_choice("historical_model", "model", option)
+            filters = ["All fights", "Complete comparisons", "Missing data"]
+            filter_by = st.radio("Show", filters, horizontal=True)
     if current:
         card = cards[event]
         st.caption(f"Official earliest start {eastern(card['scheduled_start'])}. Schedule checked {eastern(card['schedule_fetched_at'])}.")
@@ -174,48 +192,48 @@ def event_page(run, models):
             st.error(str(error))
             return
     else:
-        keys = list(MODEL_LABELS)
-        option = st.selectbox("Historical model", keys, format_func=MODEL_LABELS.get, key=f"event_model_{run['manifest']['run_id']}",
-                              index=persisted_choice("historical_model", keys, "model",
-                                                     fallback=keys.index(run["metrics"]["protocol"]["primary_model"])))
-        persist_choice("historical_model", "model", option)
         frame = historical_event(run, event, option)
         rendered = comparison(frame)
-        last_observation = frame[["observed_a", "observed_b"]].stack().max() if frame[["observed_a", "observed_b"]].notna().any().any() else None
-        last_retrieval = frame[["fetched_a", "fetched_b"]].stack().max() if frame[["fetched_a", "fetched_b"]].notna().any().any() else None
-        st.button("Refresh market prices", disabled=True, help="Select Current / Upcoming to request live books.")
-        st.caption(f"Frozen historical observations · latest observation {eastern(last_observation)} · retrieved {eastern(last_retrieval)}.")
+        filters = ["All fights", "Complete comparisons", "Missing data"]
+    run_id = run["manifest"]["run_id"]
+    if current:
+        option = "current"
+        filter_by = "All fights"
 
-    filters = ["All fights", "Complete comparisons", "Missing data"]
-    filter_by = st.radio("Show", filters, horizontal=True)
+    headliner = rendered.head(1) if current else rendered[rendered["card_order"].eq(1)]
+    if len(headliner):
+        st.html(scoreboard.main_event(headliner.iloc[0], run_id, option, current))
+        if current and st.button("View main event breakdown", key="open_current_main"):
+            navigate("fight", bout=headliner.iloc[0]["bout_id"], event=event, mode="current")
+
     has_comparison = rendered["edge_pp"].notna()
-    tiles = st.columns(4)
-    tiles[0].metric("Fights", len(rendered))
-    tiles[1].metric("Model forecasts", int(rendered["model_pick"].notna().sum()))
-    tiles[2].metric("Usable comparisons", int(has_comparison.sum()))
-    tiles[3].metric("Mode", "Current" if current else "Historical")
-    if filter_by != filters[0]:
-        rendered = rendered[has_comparison if filter_by == filters[1] else ~has_comparison]
+    if filter_by != "All fights":
+        rendered = rendered[has_comparison if filter_by == "Complete comparisons" else ~has_comparison]
+    st.subheader("Full card")
     st.caption(f"{len(rendered)} of {len(frame)} fights shown.")
     if rendered.empty:
         st.info("No bouts match this filter. Select All fights to restore the card.")
         return
-    table = rendered[["fight", "pick", "market_pick", "model_pick", "edge_pp", "display_status"]].copy()
-    table.columns = ["Fight", "Pick", "Polymarket %", "Matt %", "Edge", "Status"]
-    table["Polymarket %"] = table["Polymarket %"].map(pct)
-    table["Matt %"] = table["Matt %"].map(pct)
-    table["Edge"] = table["Edge"].map(pp)
-    display_table(table, row_height=36)
-    st.caption(("Polymarket % shows the best ask as a price equivalent. Cached prices are retained for inspection."
-                if current else "Polymarket % uses the normalized pair of indicative historical prices.")
-               + " Pick is the fighter with the higher model win probability. Edge is the model probability minus the selected comparator.")
-    download_csv("Download selected event", rendered, f"{run['manifest']['run_id']}-{event}-event.csv")
-    bout_ids = rendered["bout_id"].tolist()
-    fights = dict(zip(rendered["bout_id"], rendered["fight"]))
-    fight = st.selectbox("Fight details", bout_ids, format_func=fights.get,
-                         index=persisted_choice("event_fight", bout_ids, "bout"), key=f"fight_selector_{event}_{filter_by}")
-    if st.button("Open Fight Analysis"):
-        navigate("fight", bout=fight, event=event, mode="current" if current else "historical")
+    if current:
+        st.caption("Polymarket shows the best ask for the fighter named under Model pick.")
+    else:
+        st.caption("Polymarket shows the pre-fight estimate for the fighter named under Model pick. "
+                   "Paper result shows the fixed backtest decision, which can follow a different fighter.")
+    scoreboard.render_scoreboard(rendered, run_id, option, current)
+    download_csv("Download selected event", rendered, f"{run_id}-{event}-event.csv")
+    if not current:
+        with st.expander("Card sources"):
+            last_observation = frame[["observed_a", "observed_b"]].stack().max() if frame[["observed_a", "observed_b"]].notna().any().any() else None
+            last_retrieval = frame[["fetched_a", "fetched_b"]].stack().max() if frame[["fetched_a", "fetched_b"]].notna().any().any() else None
+            st.caption(f"Frozen historical observations · latest observation {eastern(last_observation)} · retrieved {eastern(last_retrieval)}.")
+            st.link_button("Archived UFCStats card", frame.iloc[0]["event_url"])
+    else:
+        bout_ids = rendered["bout_id"].tolist()
+        fights = dict(zip(rendered["bout_id"], rendered["fight"]))
+        fight = st.selectbox("Fight details", bout_ids, format_func=fights.get,
+                             index=persisted_choice("event_fight", bout_ids, "bout"))
+        if st.button("Open fight breakdown"):
+            navigate("fight", bout=fight, event=event, mode="current")
 
 
 def choose_fight(run):
@@ -225,8 +243,8 @@ def choose_fight(run):
     if current:
         session = st.session_state.get("current_events", {}).get((run["manifest"]["run_id"], event))
         if session is None:
-            st.info("Open and load the official card from the Event Dashboard to create a current forecast in this session.")
-            if st.button("Go to Event Dashboard"):
+            st.info("Open Fight cards and load the official card to see a current forecast.")
+            if st.button("Go to Fight cards"):
                 navigate("events")
             return None
         rendered = comparison(combined_current(session["forecast"], session["books"]), True, bool(session.get("refresh_error")))
@@ -234,7 +252,7 @@ def choose_fight(run):
     else:
         options = event_choices(run)
         if not options:
-            st.info("This run has no verified test cards.")
+            st.info("This run has no archived cards.")
             return None
         if event not in options:
             event = next(iter(options))
@@ -274,7 +292,7 @@ def feature_table(row):
 
 
 def fight_page(run, models):
-    page_heading("Fight Analysis", "Trace a selected model forecast to its cutoff, fighter inputs and market outcome.")
+    page_heading("Fight breakdown", "See the result, what each side was priced at, and how the model reached its prediction.")
     choice = choose_fight(run)
     if choice is None:
         return
@@ -288,21 +306,26 @@ def fight_page(run, models):
         st.caption(f"Scheduled rounds {int(row['scheduled_rounds'])}. Exact archived bout start time unavailable.")
     st.caption(f"Prediction cutoff {row['cutoff_utc']} UTC · training information through {card['training_cutoff']} UTC · "
                f"calibration information through {card['calibration_cutoff']} UTC.")
-    row_kind = "Price displayed" if current else "Market probability"
-    cols = st.columns(4)
-    cols[0].metric(row["fighter_a"], pct(row["probability_a"]))
-    cols[1].metric(row["fighter_b"], pct(row["probability_b"]))
-    cols[2].metric(row_kind, pct(row["market_pick"]))
-    cols[3].metric("Gap for model pick", pp(row["edge_pp"]))
+    st.html(scoreboard.main_event(row, run["manifest"]["run_id"], card["model_type"], current,
+                                 label="Matchup", link=False))
     side = row["pick_side"]
-    st.caption(f"Model pick {row['pick'] or 'unavailable'} · {row['display_quote_basis']} · {row['display_status']}.")
+    if side:
+        verdict = scoreboard.pick_verdict(row)
+        copy = f"Model pick **{row['pick']} ({pct(row['model_pick'])})**"
+        if verdict:
+            copy += f" · {verdict}"
+        if pd.notna(row["edge_pp"]):
+            copy += f" · {pp(row['edge_pp'])} versus Polymarket for {row['pick']}"
+        st.markdown(copy)
     if side:
         price = row.get(f"{'ask' if current else 'price'}_{side}", np.nan)
         if pd.notna(price) and (not current or pd.notna(row["edge_pp"])):
             illustration = cash_math(row["model_pick"], price, run["config"]["cost_per_share"], run["config"]["cash_budget"])
-            st.markdown(f"Estimated value after assumed cost is **${illustration['expected_net_per_share']:+.3f} per share** "
-                        f"for the displayed pick, using an entry of ${price:.3f} and "
-                        f"${run['config']['cost_per_share']:.2f}/share friction.")
+            expectation = illustration["expected_net_per_share"]
+            cost = run["config"]["cost_per_share"]
+            direction = "profit" if expectation >= 0 else "loss"
+            st.caption(f"At a ${price:.3f} entry and ${cost:.2f}/share in assumed costs, the forecast implies "
+                       f"an expected {direction} of ${abs(expectation):.3f} per share on {row['pick']}.")
     model = models["current"] if current else models["historical"][card["model_type"]]
     explanation = explain_prediction(model, row) if side else None
     if explanation:
@@ -311,11 +334,13 @@ def fight_page(run, models):
             return
         strongest = explanation["sensitivities"][:2]
         impact = ", ".join(FEATURE_INFO[item["feature"].removesuffix("_diff")][0].lower() for item in strongest)
-        st.info(f"{row['pick']} has the higher calibrated chance. Neutralizing the differences in {impact} "
-                f"changes this forecast most among the individual inputs checked. "
-                f"{int(row['missing_feature_count'])} inputs were missing and handled by the fitted preprocessing.")
+        if strongest:
+            st.caption(f"Setting one input difference to zero at a time, the largest changes in this prediction "
+                       f"came from {impact}.")
+        if row["missing_feature_count"]:
+            st.caption(f"The model filled {int(row['missing_feature_count'])} missing inputs using its saved training rules.")
     else:
-        st.warning("Model forecast withheld because of " + row["feature_status"] + ".")
+        st.info(row["forecast_status"] + ".")
 
     tabs = st.tabs(["Fighter inputs", "Earlier bouts", "Model calculation", "Market evidence", "Result & sandbox"])
     with tabs[0]:
@@ -351,6 +376,9 @@ def fight_page(run, models):
             display_table(pd.DataFrame(explanation["sensitivities"]))
             st.caption("Each row holds the other inputs fixed. Effects can overlap and do not establish causality.")
         st.link_button("Read the model calculation code", source_link(run, "ufc_research/models.py"))
+        if not current:
+            if st.button("See regression for the full model"):
+                navigate("results", view="regression")
     with tabs[3]:
         st.markdown("Both prices retain their native outcome token and original observation time.")
         if isinstance(row.get("market_url"), str) and row["market_url"]:
@@ -379,7 +407,7 @@ def fight_page(run, models):
     decision = None
     with tabs[4]:
         if not current:
-            st.markdown(f"UFCStats result **{row.get('winner') or row.get('result_status')}**.")
+            st.markdown(f"**{row['official_outcome']}**")
             if card["model_type"] == run["metrics"]["protocol"]["primary_model"]:
                 ledger = run["ledger"]
                 ledger = ledger[ledger["bout_id"].eq(row["bout_id"])]
@@ -394,7 +422,7 @@ def fight_page(run, models):
                                                      "Gross P&L": decision["gross_profit"], "Cost": decision["entry_fees"],
                                                      "Net P&L": decision["net_profit"], "Cash outlay": decision["initial_cash_outlay"]}]))
             else:
-                st.caption("The locked strategy uses the validation-selected model shown in Historical Results.")
+                st.caption("The locked strategy uses the validation-selected model shown in Backtest.")
         st.subheader("Illustrative scenario")
         st.caption("A separate $1-or-$0 contract calculation. Share quantity uses your cash budget including assumed flat cost.")
         epoch = st.session_state.get(f"sandbox_{row['bout_id']}", 0)

@@ -38,7 +38,7 @@ def job_reports():
 
 
 def run_page(run, folder, models):
-    page_heading("Run Analysis", "Validate the frozen inputs or start an isolated local analysis using saved public records.")
+    page_heading("Run analysis", "Validate the frozen inputs or start an isolated local analysis using saved public records.")
     snapshot = json.loads((sources.SNAPSHOT / "manifest.json").read_text())
     st.caption(f"Snapshot {snapshot['snapshot_id']} · {len(snapshot['files'])} inputs · "
                f"{run['metrics']['counts']['unique_ufc_bouts']:,} archived UFC bouts.")
@@ -129,7 +129,7 @@ def run_page(run, folder, models):
 
 
 def data_page(run, folder):
-    page_heading("Data & Downloads", "Review the frozen data trail and take the reproducible evidence with you.")
+    page_heading("Data & downloads", "Review the frozen data trail and take the reproducible evidence with you.")
     metrics = run["metrics"]
     counts = metrics["counts"]
     funnel = [

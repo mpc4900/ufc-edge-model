@@ -34,3 +34,23 @@ the Linux wheel resolution was checked.
 Browser screenshots from this verification are under `work/browser` in the
 working copy. This directory also holds the actual downloaded files used by
 the browser test.
+
+## Scorecard and backtest interface revision
+
+The browser verified UFC 334 from the frozen snapshot, the Gane–Hokit detail
+link, a draw on that card and selection of UFC 2 from the same archive picker.
+The regression panel reads the saved logistic model. Calibration now counts
+whether each forecast's favored fighter won and preserves the common
+698-fight sample. The plotted 60–65% logistic band was 90 wins in 137 fights,
+with a 62.3% average prediction and 65.7% actual pick win rate.
+
+The nine original UFC 330 paper positions reconcile to $3,304.59 profit on
+$1,796.00 stake in the saved ledger. The flat-stake replay from the frozen
+run is also positive for that card, up 110.1% on nine settled positions.
+Its full historical result is −4.43% on 503 settled positions. These figures
+use the stored results and costs from their own experiments.
+
+Thirteen Streamlit and research tests passed. The actual browser captures in
+`ui/assets` show the new fight card, the backtest, the calibration chart and
+the regression panel. They are also available on **How it works**. The reference
+run and academic deliverables were not regenerated for this revision.

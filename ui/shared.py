@@ -1,6 +1,7 @@
 """Formatting, stable links, and read-only loaders shared by the website pages."""
 
 from pathlib import Path
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -9,32 +10,19 @@ import streamlit as st
 from ufc_research import runs, sources
 from ufc_research.exports import csv_bytes
 
-NAV = {"events": "Event Dashboard", "fight": "Fight Analysis", "results": "Historical Results",
-       "run": "Run Analysis", "about": "How It Works", "data": "Data & Downloads"}
+NAV = {"events": "Fight cards", "fight": "Fight breakdown", "results": "Backtest",
+       "about": "How it works", "data": "Data & downloads", "run": "Run analysis"}
 EASTERN = ZoneInfo("America/New_York")
 MARKET = "Normalized paired indicative history"
 SOURCE_URL = "https://github.com/mpc4900/ufc-edge-model"
 
 
 def design():
-    st.html("""
-    <style>
-    .block-container {max-width: 76rem; padding-top: 2.7rem;}
-    [data-testid="stSidebar"] {border-right: 1px solid #e6e0dc;}
-    [data-testid="stMetric"] {background: #f7f4f1; border-top: 2px solid #a62227;
-         border-radius: 3px; padding: .85rem .9rem; min-height: 5.65rem;}
-    [data-testid="stMetricValue"] {font-variant-numeric: tabular-nums; font-size: 1.5rem;}
-    [data-testid="stMetricLabel"] p {font-size: .9rem;}
-    [data-testid="stCaptionContainer"] p {font-size: .875rem; color: #5b5050;}
-    a:focus-visible, button:focus-visible, input:focus-visible {outline: 2px solid #a62227 !important;
-        outline-offset: 3px;}
-    @media (max-width: 700px) {
-        .block-container {padding-top: 3.6rem; padding-left: 1rem; padding-right: 1rem;}
-        h1 {font-size: 2rem !important;}
-        [data-testid="stMetric"] {padding: .65rem;}
-    }
-    </style>
-    """)
+    st.html(Path(__file__).with_name("site.css"))
+
+
+def page_url(page, **query):
+    return "?" + urlencode({"page": page, **query})
 
 
 def page_heading(title, detail):
@@ -51,7 +39,7 @@ def pp(value):
 
 
 def dollars(value):
-    return f"${value:,.2f}" if pd.notna(value) else "—"
+    return f"{'-' if value < 0 else ''}${abs(value):,.2f}" if pd.notna(value) else "—"
 
 
 def eastern(value):

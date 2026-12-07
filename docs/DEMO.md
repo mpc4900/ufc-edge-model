@@ -1,18 +1,26 @@
 # Demo the research site
 
-1. Open [the local Streamlit site](http://127.0.0.1:8501). The default historical
-   card has real frozen forecasts. The research run appears in the sidebar.
-2. Pick a different card or switch trained models. Follow the Pick →
-   Polymarket % → Matt % → Edge columns, then open a fight. Inspect earlier
-   UFCStats bouts, token IDs and the probability calculation.
-3. To reproduce the deterministic case from the guide, select the first
-   listed fight link in [Worked Example](WORKED_EXAMPLE.md). Use the fighter
-   inputs, historical source rows, market tab and evidence ZIP.
-4. Open Historical Results and compare all four forecasts on 698 fights.
-   Try a cost scenario in the decision ledger, inspect its denominator,
-   download the rows, then use **Reset to reference settings**.
-5. In Event Dashboard, switch to Current / Upcoming and refresh market
-   prices. The site separately reports the official earliest start,
-   retrieval, observation time and any book drift or missing histories.
-6. On Run Analysis, validate the archive hashes. Use Data & Downloads to
-   download the manifest, forecasts and reproduction package.
+1. Open [UFC 334](http://127.0.0.1:8501/?page=events&event=402ea3b5ee233852).
+   The main event shows Gane's result and both fighters' pre-fight estimates.
+   The full card lists each winner and loser, the model pick, the market price
+   for that pick, and the fixed paper strategy's result. Select a fight name to
+   see the detail. Use **View options** to compare trained models or filter rows.
+2. Open **Backtest** to see cumulative paper profit and loss and the original
+   UFC 330 comparison. **Accuracy & calibration** compares four forecasts on
+   698 fights and shows how often the picks in each probability range won.
+   **Logistic regression** shows the fitted weights. **Decision ledger**
+   lets you inspect every stored decision or try another cost assumption.
+3. Open **How it works** for the three steps from fighter data to the backtest
+   and for screenshots of the running application.
+4. In **Fight cards**, select **Current / Upcoming** to refresh live asks.
+   **Run analysis** and **Data & downloads** provide the checks and files behind
+   the published run.
+
+Design references for this revision include the [official UFC 334 card](https://www.ufc.com/event/ufc-334),
+the [GOV.UK Design System table guidance](https://design-system.service.gov.uk/components/table/),
+and [scikit-learn's calibration guide](https://scikit-learn.org/stable/modules/calibration.html).
+
+The earlier UFC 330 return reconciles from the repository's
+[recorded paper ledger](../seed_prediction_log.csv). The earlier forecast
+holdout is documented in the [old model card](../model_card.json). The site
+reads the existing historical run and its source snapshot.
