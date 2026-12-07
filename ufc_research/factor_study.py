@@ -27,16 +27,22 @@ FEATURE_SETS = {
 REGULARIZATION = 0.5
 
 
-def fit_logit(training, calibration, terms):
-    """Fit mirrored fighter differences and use a later block to calibrate them."""
+def fit_ridge(training, terms, regularization):
+    """Fit an intercept-free logistic regression on mirrored fighter differences."""
     features = training[list(terms)].to_numpy()
     outcomes = training["y"].astype(int).to_numpy()
     pipe = make_pipeline(
         SimpleImputer(strategy="constant", fill_value=0, keep_empty_features=True),
         StandardScaler(with_mean=False),
-        LogisticRegression(C=REGULARIZATION, fit_intercept=False, max_iter=1000),
+        LogisticRegression(C=regularization, fit_intercept=False, max_iter=1000),
     )
     pipe.fit(np.concatenate([features, -features]), np.r_[outcomes, 1 - outcomes])
+    return pipe
+
+
+def fit_logit(training, calibration, terms):
+    """Fit mirrored fighter differences and use a later block to calibrate them."""
+    pipe = fit_ridge(training, terms, REGULARIZATION)
     # An intercept-free regression makes an A/B swap complement the probability.
     cal_score = pipe.decision_function(calibration[list(terms)].to_numpy())
     cal_targets = calibration["y"].astype(int).to_numpy()

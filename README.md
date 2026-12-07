@@ -58,6 +58,23 @@ For an officially listed future event use, for example,
 while UFC 335 is upcoming. Invocation after the start gate or with no
 official futures available reports the source/schedule reason.
 
+## Model upgrade experiment
+
+Open [Model upgrade](http://127.0.0.1:8501/?page=upgrade) to compare the
+tuned regression with the published forecast and Polymarket. Use this
+command to reproduce the experiment offline.
+
+```bash
+python -m ufc_research.model_upgrade
+```
+
+The experiment tests opponent quality, nonlinear career timing, and recent
+performance and matchup variables. It chooses inputs, training history and
+regularization using rolling validation before the 2025–2026 evaluation.
+The site shows matched-fight scores, paper returns under the published rule,
+and the calculation behind each forecast. Download the experiment manifest
+and predictions to record the model version, frozen inputs and code hashes.
+
 ## Docker or Streamlit Community Cloud
 
 ```bash

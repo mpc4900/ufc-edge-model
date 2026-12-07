@@ -3,8 +3,11 @@ import json
 import numpy as np
 import pandas as pd
 import pytest
+from scipy.special import expit
 
+from ufc_research.extended_features import CAREER, MATCHUP, OPPOSITION, build_extended_features
 from ufc_research.factor_study import FEATURE_SETS, fit_logit, predict_logit, run_factor_study
+from ufc_research.model_upgrade import MARKET, ORIGINAL_INPUTS, REFERENCE_MODEL, STATS, run_model_upgrade
 from ufc_research.runs import REFERENCE, load_run
 from ufc_research.sizing import replay_sizing, select_replay_positions, size_decisions
 
@@ -12,7 +15,7 @@ from ufc_research.sizing import replay_sizing, select_replay_positions, size_dec
 @pytest.fixture(scope="module")
 def reference():
     ref = json.loads((REFERENCE / "reference.json").read_text())["run_id"]
-    return load_run(REFERENCE / ref, ["data", "predictions", "ledger"])
+    return load_run(REFERENCE / ref, ["bouts", "data", "predictions", "ledger"])
 
 
 def test_fractional_kelly_calculation_and_proportional_card_cap():
@@ -106,3 +109,44 @@ def test_report_logistic_complements_a_reversed_matchup(reference):
     pipe, slope = fit_logit(frame.iloc[:40], frame.iloc[40:], terms)
     swapped = frame.assign(**{term: -frame[term] for term in terms})
     assert np.allclose(predict_logit(pipe, terms, slope, frame) + predict_logit(pipe, terms, slope, swapped), 1)
+
+
+def test_new_factors_use_strict_cutoffs_and_reverse_with_the_fighters(reference):
+    bout_id = reference["predictions"].loc[reference["predictions"]["common_test"], "bout_id"].iloc[0]
+    target = reference["data"].loc[reference["data"]["bout_id"].eq(bout_id)]
+    archive = reference["bouts"]
+    features = list(OPPOSITION | CAREER | MATCHUP)
+    original = build_extended_features(archive, target)[features]
+
+    modified = archive.copy()
+    same_fight = modified["bout_id"].eq(bout_id)
+    modified.loc[same_fight, "available_at"] = target["cutoff_utc"].iloc[0]
+    modified.loc[same_fight, "y"] = 1 - modified.loc[same_fight, "y"]
+    modified.loc[same_fight, "a_sig_landed"] = 999
+    assert np.allclose(original, build_extended_features(modified, target)[features], equal_nan=True)
+
+    reversed_tape = {col: target[("b_" if col.startswith("a_") else "a_") + col[2:]]
+                     for col in target if col.startswith(("a_", "b_"))}
+    reversed_fighters = target.assign(**reversed_tape, fighter_a_id=target["fighter_b_id"], fighter_b_id=target["fighter_a_id"])
+    assert np.allclose(original, -build_extended_features(archive, reversed_fighters)[features], equal_nan=True)
+
+
+def test_tuned_regression_reconstructs_frozen_forecasts_and_uses_a_common_cohort(reference):
+    result = run_model_upgrade(reference)
+    assert len(result["search"]) == 45
+    assert result["selected"]["group"] == "Opponent quality"
+    full = result["scores"].loc[result["scores"]["sample"].eq("All dates")].set_index("model")
+    assert full["fights"].eq(698).all()
+    assert full.loc[STATS, "correct"] == 450
+    assert full.loc[REFERENCE_MODEL, "correct"] == 442
+    assert full.loc[MARKET, "correct"] == 475
+    matched = result["paired_losses"].set_index("benchmark").loc[ORIGINAL_INPUTS]
+    assert matched["accuracy_change"] == pytest.approx(1 / 698)
+    assert result["training"][result["selected"]["group"]][2] < reference["config"]["test_start"]
+    assert result["hybrid_settings"][1] == 0
+    table = result["test"].merge(result["inputs"], on="bout_id")
+    fitted = result["coefficients"][result["selected"]["group"]].set_index("factor")
+    contributions = table[list(fitted.index)].fillna(0) * fitted["log_odds_per_std"] / fitted["scale"]
+    assert np.allclose(expit(contributions.sum(axis=1)), table[STATS])
+    original = result["returns"].set_index("model").loc[REFERENCE_MODEL]
+    assert original["net_profit"] == pytest.approx(reference["metrics"]["economic"]["net_profit"])

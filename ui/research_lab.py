@@ -6,7 +6,9 @@ import streamlit as st
 
 from ufc_research.factor_study import REPORT_TITLE, REPORT_URL, run_factor_study
 from ufc_research.features import FEATURE_INFO
+from ufc_research.model_upgrade import HYBRID, STATS
 from ufc_research.sizing import DEFAULT_WIN_FLOOR, EV_ANCHOR, SIZING_RULES, replay_sizing
+from ui.model_upgrade import get_upgrade
 from ui.shared import display_table, dollars, download_csv, page_heading, page_url, pct
 
 KELLY_SOURCE = "https://doi.org/10.1002/j.1538-7305.1956.tb03809.x"
@@ -26,6 +28,7 @@ def sized_replay(_predictions, _run, run_id, forecast, **settings):
 def factor_page(run):
     run_id = run["manifest"]["run_id"]
     page_heading("Factor research", "From the original UFC report to a regression trained on historical fights.")
+    st.markdown(f"[See the expanded factor tests and tuned regression]({page_url('upgrade', run=run_id)})")
     st.markdown(f"**Start with the research.** Nichols, Wang, and Chin examined reach, height, striking, "
                 f"weight classes, and betting odds in UFC fights. [{REPORT_TITLE}]({REPORT_URL})")
     with st.container(border=True):
@@ -123,10 +126,12 @@ def render_sizing(run):
     st.subheader("Bet sizing")
     st.markdown("Replay the same paper picks with three stake rules. Compare dollars won or lost, "
                 "return on settled cash, and the worst drop from a previous profit peak.")
-    options = ["Reference forecast", "Factor-study regression"]
-    default = int(st.query_params.get("forecast") == "factors")
+    options = {"reference": "Reference forecast", "factors": "Factor-study regression",
+               "upgrade": STATS, "market-blend": HYBRID}
+    default = st.query_params.get("forecast", "reference")
+    default = list(options).index(default) if default in options else 0
     source, probability = st.columns(2)
-    forecast = source.selectbox("Forecast source", options, index=default)
+    forecast = source.selectbox("Forecast source", list(options.values()), index=default)
     win_floor = probability.number_input("Minimum model win chance (%)", min_value=0.0, max_value=100.0,
                                          value=DEFAULT_WIN_FLOOR * 100, step=1.0)
     st.caption("Skip a paper bet below this win chance, even when its expected value qualifies. Set it to 0 to turn it off.")
@@ -141,15 +146,25 @@ def render_sizing(run):
                                   max(20.0, float(fight_cap)), step=1.0)
         threshold = c.number_input("Minimum EV per share ($)", 0.0, 1.0, float(protocol["threshold"]), step=.01)
         fee = st.number_input("Assumed cost per share ($)", 0.0, .50, float(config["cost_per_share"]), step=.01)
-    if forecast == options[0]:
+    forecast_version = forecast
+    if forecast == options["reference"]:
         predictions = run["predictions"].loc[run["predictions"]["model_type"].eq(protocol["primary_model"])]
-    else:
+    elif forecast == options["factors"]:
         factor = factor_study(run, run_id)
         predictions = factor["forecasts"]
         st.caption(f"Using {factor['selected']}, selected on earlier fights in Factor research.")
+    else:
+        try:
+            upgrade = get_upgrade(run)
+        except ValueError as error:
+            st.info(f"This forecast is unavailable for the selected run. {error}")
+            return
+        predictions = upgrade["forecasts"][forecast]
+        forecast_version = predictions["model_id"].iloc[0]
+        st.caption(f"Using {forecast_version}, fitted and checked in Model upgrade.")
     settings = dict(capital=capital, flat_stake=flat, fraction=fraction, fight_limit=fight_cap / 100,
                     card_limit=card_cap / 100, threshold=threshold, entry_cost=fee)
-    summary, ledger, line = sized_replay(predictions, run, run_id, forecast, **settings,
+    summary, ledger, line = sized_replay(predictions, run, run_id, forecast_version, **settings,
                                         minimum_win_probability=win_floor / 100)
     eligible = ledger.loc[ledger["sizing_rule"].eq("Flat stake")]
     skipped = int(eligible["probability_floor_blocked"].sum())
@@ -164,7 +179,7 @@ def render_sizing(run):
     table = summary[list(labels)].rename(columns=labels)
     no_floor = summary
     if skipped:
-        no_floor, _, _ = sized_replay(predictions, run, run_id, forecast, **settings, minimum_win_probability=0.0)
+        no_floor, _, _ = sized_replay(predictions, run, run_id, forecast_version, **settings, minimum_win_probability=0.0)
     table["P&L change vs. no floor"] = table["Net P&L"] - table["Sizing rule"].map(
         no_floor.set_index("sizing_rule")["net_profit"]
     )
