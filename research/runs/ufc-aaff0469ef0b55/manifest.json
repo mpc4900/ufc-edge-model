@@ -1,0 +1,48 @@
+{
+  "artifact_hashes": {
+    "bout_analysis.csv.gz": "12e9a747e1984fd313511eb8bbcb719d017e741db43801d52d05c88fc2eeff85",
+    "calibration.csv": "6d04cbfe7445ba97dcf70b574ca7648164aa275352cab0e07882231e080285b8",
+    "combined_market_prices.csv.gz": "2b84b87ae41bd4b07dc0676c0e2156bd6631f17a5041eca5d544ab06eaeccdb6",
+    "config.json": "49d7fe69471f5a6980c838bdceb9f540bc7325f052ab853ae11bbb349cca9299",
+    "data_dictionary.csv": "d8297731b85b4de2d920c5a036785ad6395191d0ea1227ba2539a3f17a0b103a",
+    "features.csv.gz": "0c9cf16139d34a36950e78311c38531b9bd4ee60551cf15986434ebe7f7271bf",
+    "forecast_scores.csv": "7eed98aad5c320fa60e3e03213108ad30f09c99796aabace7932e2d2f9fbefe0",
+    "ledger.csv": "c904c6e8990716b8ee006128273fc33f8cca86721c099f3f1e28e805c242c1f4",
+    "metrics.json": "2c70410c32db601691f03720878ca18e0063396de1537f92a6c15a973b9f19dd",
+    "model_cards.json": "90967eea1699853c6ac5200fc4136dae54569249e96a549639d258c006ceca2b",
+    "models.joblib": "a5a0b6609ed8efe2ede0aa0e6b9bc4c1cb2cc5711edf09e32595abffcff6c9ca",
+    "predictions.csv.gz": "b2e51cce14ed29121246b7d85d46588755ab33d3825cc004e13abeb052ba541a",
+    "robustness.csv": "a99eac6b00318d100723913232a3b584105f55ccea9d57d08273494f074e934f",
+    "splits.csv.gz": "28d2522fa2e6b3f53617a822361bd87238752473cd311c89797b18dafa4dc173",
+    "threshold_development.csv": "d695c6a69baf644c090176e67130e1ac27abc439e3e483f30f8ea7cc00a4839f",
+    "ufc_bouts.csv.gz": "58a916420e401842b6f94a9477fd34f60f1546e2cc0941190ebdb8a190e10907"
+  },
+  "code_commit": "1da7062a21a6923b65707ab7ffb41d50d19b9e00",
+  "completed_utc": "2026-12-07T05:16:27+00:00",
+  "config_hash": "67849e8d9f636dec2762befef843a2603d5921155a8c0d255268701f7cb3b95b",
+  "dependency_versions": {
+    "joblib": "1.6.0",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "requests": "2.34.2",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.18.1"
+  },
+  "engine_sources": {
+    "data.py": "c39d7a20801117418fba270d1a7cfd87c7d077576b10c3cc0eafb05f39b723b9",
+    "features.py": "83bf90bac01a6e3efe8d0ac1bf73c6d92afe1967372c2700cc141c40f237aef4",
+    "finance.py": "f57f07fa48f747a54f3aeb5b44dc8a64f1f2c94fcdd2ca5b7ebd125e2e7555c2",
+    "model_engine.py": "cad0dd16d012b6ce5b70da2f0bedb2494f9bc1304b1e2939a91a03c37ff5c3dd",
+    "models.py": "eeb5f811cb656fea4bedc1ae1fef2a0a11a734dcd7c695c1df22c4761d6dcc7c",
+    "runs.py": "d7ca48111a9ceeba0f0f138313265875186011a3e5892fc6975411035b9a8d8f",
+    "sources.py": "8ca7575eb53be6aa12cfb1e08f71fae538f3ebb93088dfafdd568a12b367bb44"
+  },
+  "feature_version": "ufc-prior-bouts-v1",
+  "mode": "REFERENCE_RESEARCH",
+  "python_version": "3.12.5",
+  "run_id": "ufc-aaff0469ef0b55",
+  "snapshot_id": "public-72830f6ae54d",
+  "split_id": "28d2522fa2e6b3f53617a822361bd87238752473cd311c89797b18dafa4dc173",
+  "started_utc": "2026-12-07T05:16:00+00:00",
+  "state": "succeeded"
+}

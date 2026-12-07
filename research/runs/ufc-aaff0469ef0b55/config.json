@@ -1,0 +1,39 @@
+{
+  "alpha": 0.05,
+  "bootstrap_replicates": 2500,
+  "calibration_start": "2024-01-01",
+  "cash_budget": 100.0,
+  "cost_grid": [
+    0.0,
+    0.01,
+    0.02,
+    0.04
+  ],
+  "cost_per_share": 0.02,
+  "min_development_cards": 8,
+  "min_development_positions": 20,
+  "min_prior_bouts_each": 1,
+  "name": "Public UFCStats and Polymarket reconstruction",
+  "quote_age_hours": 24,
+  "seed": 42,
+  "selection_start": "2024-07-01",
+  "start_date": "2000-01-01",
+  "strict_quote_age_hours": 12,
+  "test_end": "2026-11-21",
+  "test_start": "2025-01-01",
+  "threshold_candidates": [
+    0.03,
+    0.05,
+    0.07
+  ],
+  "tuning_folds": [
+    [
+      "2021-01-01",
+      "2022-01-01"
+    ],
+    [
+      "2022-01-01",
+      "2023-01-01"
+    ]
+  ]
+}

@@ -1,0 +1,280 @@
+{
+  "current": {
+    "calibration": "Zero-intercept logistic slope on later symmetric raw predictions",
+    "calibration_cutoff": "2026-11-23T00:00:00+00:00",
+    "calibration_dates": [
+      "2026-08-29",
+      "2026-11-21"
+    ],
+    "calibration_rows": 124,
+    "calibration_slope": 1.039369753804197,
+    "feature_version": "ufc-prior-bouts-v1",
+    "features": [
+      "experience_diff",
+      "record_diff",
+      "recent_diff",
+      "inactivity_diff",
+      "sig_landed_rate_diff",
+      "sig_absorbed_rate_diff",
+      "sig_accuracy_diff",
+      "sig_defense_diff",
+      "td_rate_diff",
+      "td_accuracy_diff",
+      "td_defense_diff",
+      "sub_rate_diff",
+      "control_rate_diff",
+      "elo_diff",
+      "age_diff",
+      "reach_diff",
+      "height_diff",
+      "rounds_context",
+      "weight_limit_context"
+    ],
+    "history_through": "2026-11-21",
+    "intended_use": "Current statistics-only forecasts within the bundled history coverage",
+    "label": "Logistic regression",
+    "limitations": "UFC-only histories, date-only availability, retrospectively retrieved tape and results; win probabilities exclude an explicit draw model.",
+    "mode": "CURRENT_FORECAST",
+    "model_id": "ufc-aaff0469ef0b55/current_forecast/logistic",
+    "model_type": "logistic",
+    "preprocessing": "Signed missing differences set to zero, context filled with training medians, all features use missing indicators. Logistic regression additionally standardizes.",
+    "seed": 42,
+    "selected_setting": 0.1,
+    "training_cutoff": "2026-08-24T00:00:00+00:00",
+    "training_dates": [
+      "2000-04-14",
+      "2026-08-22"
+    ],
+    "training_rows": 6372
+  },
+  "historical": {
+    "boosting": {
+      "calibration": "Zero-intercept logistic slope on later symmetric raw predictions",
+      "calibration_cutoff": "2024-07-01T00:00:00+00:00",
+      "calibration_dates": [
+        "2024-01-13",
+        "2024-06-29"
+      ],
+      "calibration_rows": 217,
+      "calibration_slope": 1.140335123613765,
+      "common_test_bouts": 698,
+      "common_test_dates": [
+        "2025-01-11",
+        "2026-11-21"
+      ],
+      "feature_version": "ufc-prior-bouts-v1",
+      "features": [
+        "experience_diff",
+        "record_diff",
+        "recent_diff",
+        "inactivity_diff",
+        "sig_landed_rate_diff",
+        "sig_absorbed_rate_diff",
+        "sig_accuracy_diff",
+        "sig_defense_diff",
+        "td_rate_diff",
+        "td_accuracy_diff",
+        "td_defense_diff",
+        "sub_rate_diff",
+        "control_rate_diff",
+        "elo_diff",
+        "age_diff",
+        "reach_diff",
+        "height_diff",
+        "rounds_context",
+        "weight_limit_context"
+      ],
+      "intended_use": "Chronological statistics-only win forecasts",
+      "label": "Gradient boosting",
+      "limitations": "UFC-only histories, date-only availability, retrospectively retrieved tape and results; win probabilities exclude an explicit draw model.",
+      "mode": "HISTORICAL_OOS",
+      "model_id": "ufc-aaff0469ef0b55/historical_oos/boosting",
+      "model_selection_dates": [
+        "2024-07-13",
+        "2024-12-14"
+      ],
+      "model_selection_rows": 204,
+      "model_type": "boosting",
+      "preprocessing": "Signed missing differences set to zero, context filled with training medians, all features use missing indicators. Logistic regression additionally standardizes.",
+      "seed": 42,
+      "selected_setting": 150,
+      "selection_log_loss": 0.6369314143983791,
+      "training_cutoff": "2023-12-18T00:00:00+00:00",
+      "training_dates": [
+        "2000-04-14",
+        "2023-12-16"
+      ],
+      "training_rows": 5283,
+      "tuning_scores": [
+        {
+          "fold_log_losses": [
+            0.6623884270849996,
+            0.6598044493570292
+          ],
+          "mean_log_loss": 0.6610964382210144,
+          "setting": 75
+        },
+        {
+          "fold_log_losses": [
+            0.6594644674195896,
+            0.6552155905441693
+          ],
+          "mean_log_loss": 0.6573400289818795,
+          "setting": 150
+        }
+      ]
+    },
+    "forest": {
+      "calibration": "Zero-intercept logistic slope on later symmetric raw predictions",
+      "calibration_cutoff": "2024-07-01T00:00:00+00:00",
+      "calibration_dates": [
+        "2024-01-13",
+        "2024-06-29"
+      ],
+      "calibration_rows": 217,
+      "calibration_slope": 1.1338368050927379,
+      "common_test_bouts": 698,
+      "common_test_dates": [
+        "2025-01-11",
+        "2026-11-21"
+      ],
+      "feature_version": "ufc-prior-bouts-v1",
+      "features": [
+        "experience_diff",
+        "record_diff",
+        "recent_diff",
+        "inactivity_diff",
+        "sig_landed_rate_diff",
+        "sig_absorbed_rate_diff",
+        "sig_accuracy_diff",
+        "sig_defense_diff",
+        "td_rate_diff",
+        "td_accuracy_diff",
+        "td_defense_diff",
+        "sub_rate_diff",
+        "control_rate_diff",
+        "elo_diff",
+        "age_diff",
+        "reach_diff",
+        "height_diff",
+        "rounds_context",
+        "weight_limit_context"
+      ],
+      "intended_use": "Chronological statistics-only win forecasts",
+      "label": "Random forest",
+      "limitations": "UFC-only histories, date-only availability, retrospectively retrieved tape and results; win probabilities exclude an explicit draw model.",
+      "mode": "HISTORICAL_OOS",
+      "model_id": "ufc-aaff0469ef0b55/historical_oos/forest",
+      "model_selection_dates": [
+        "2024-07-13",
+        "2024-12-14"
+      ],
+      "model_selection_rows": 204,
+      "model_type": "forest",
+      "preprocessing": "Signed missing differences set to zero, context filled with training medians, all features use missing indicators. Logistic regression additionally standardizes.",
+      "seed": 42,
+      "selected_setting": 5,
+      "selection_log_loss": 0.6373061557828854,
+      "training_cutoff": "2023-12-18T00:00:00+00:00",
+      "training_dates": [
+        "2000-04-14",
+        "2023-12-16"
+      ],
+      "training_rows": 5283,
+      "tuning_scores": [
+        {
+          "fold_log_losses": [
+            0.664195939233031,
+            0.6565896190524909
+          ],
+          "mean_log_loss": 0.660392779142761,
+          "setting": 5
+        },
+        {
+          "fold_log_losses": [
+            0.6669641288887946,
+            0.6540608738367285
+          ],
+          "mean_log_loss": 0.6605125013627615,
+          "setting": 8
+        }
+      ]
+    },
+    "logistic": {
+      "calibration": "Zero-intercept logistic slope on later symmetric raw predictions",
+      "calibration_cutoff": "2024-07-01T00:00:00+00:00",
+      "calibration_dates": [
+        "2024-01-13",
+        "2024-06-29"
+      ],
+      "calibration_rows": 217,
+      "calibration_slope": 1.161616704317549,
+      "common_test_bouts": 698,
+      "common_test_dates": [
+        "2025-01-11",
+        "2026-11-21"
+      ],
+      "feature_version": "ufc-prior-bouts-v1",
+      "features": [
+        "experience_diff",
+        "record_diff",
+        "recent_diff",
+        "inactivity_diff",
+        "sig_landed_rate_diff",
+        "sig_absorbed_rate_diff",
+        "sig_accuracy_diff",
+        "sig_defense_diff",
+        "td_rate_diff",
+        "td_accuracy_diff",
+        "td_defense_diff",
+        "sub_rate_diff",
+        "control_rate_diff",
+        "elo_diff",
+        "age_diff",
+        "reach_diff",
+        "height_diff",
+        "rounds_context",
+        "weight_limit_context"
+      ],
+      "intended_use": "Chronological statistics-only win forecasts",
+      "label": "Logistic regression",
+      "limitations": "UFC-only histories, date-only availability, retrospectively retrieved tape and results; win probabilities exclude an explicit draw model.",
+      "mode": "HISTORICAL_OOS",
+      "model_id": "ufc-aaff0469ef0b55/historical_oos/logistic",
+      "model_selection_dates": [
+        "2024-07-13",
+        "2024-12-14"
+      ],
+      "model_selection_rows": 204,
+      "model_type": "logistic",
+      "preprocessing": "Signed missing differences set to zero, context filled with training medians, all features use missing indicators. Logistic regression additionally standardizes.",
+      "seed": 42,
+      "selected_setting": 0.1,
+      "selection_log_loss": 0.6329250053239628,
+      "training_cutoff": "2023-12-18T00:00:00+00:00",
+      "training_dates": [
+        "2000-04-14",
+        "2023-12-16"
+      ],
+      "training_rows": 5283,
+      "tuning_scores": [
+        {
+          "fold_log_losses": [
+            0.6657439118628122,
+            0.6519114937811176
+          ],
+          "mean_log_loss": 0.6588277028219649,
+          "setting": 0.1
+        },
+        {
+          "fold_log_losses": [
+            0.6658866304128241,
+            0.6520194476260515
+          ],
+          "mean_log_loss": 0.6589530390194378,
+          "setting": 1.0
+        }
+      ]
+    }
+  }
+}

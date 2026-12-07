@@ -1,0 +1,69 @@
+{
+  "counts": {
+    "all_eligible_feature_bouts": 6665,
+    "conflicting_ufc_bout_ids": 0,
+    "dated_candidate_keys": 1374,
+    "gamma_events": 916,
+    "gamma_pages": 19,
+    "history_request_errors": 0,
+    "history_requests": 2074,
+    "market_bouts_with_eligible_features": 847,
+    "paired_price_bouts_with_eligible_features": 781,
+    "paired_quote_bouts": 943,
+    "raw_gamma_markets": 10540,
+    "resolved_fighter_identities": 8916,
+    "ufc_cards": 798,
+    "ufc_result_rows": 9040,
+    "unindexed_ufc_bouts": 2,
+    "unique_markets": 10540,
+    "unique_ufc_bouts": 9013,
+    "verified_market_bouts": 1037,
+    "verified_market_rows": 1037,
+    "winner_candidates": 1459
+  },
+  "economic": {
+    "active_cards": 80,
+    "bottom_3_share_of_losses": 0.009677110280732013,
+    "ci_high": 0.09186935997945672,
+    "ci_low": -0.17442180829393478,
+    "clusters": 80,
+    "eligible_paired": 709,
+    "entry_fees": 3060.915549290151,
+    "estimate": -0.044327334807244045,
+    "exit_fees": 0.0,
+    "gross_profit": 831.2506084857764,
+    "initial_cash_outlay": 50300.0,
+    "largest_event_gain": 1073.7462195929763,
+    "largest_event_loss": -800.0,
+    "net_profit": -2229.6649408043745,
+    "one_sided_p": 0.7273090763694522,
+    "opportunities": 739,
+    "positions": 504,
+    "se": 0.06767954172799188,
+    "settled": 503,
+    "top_3_share_of_gains": 0.05915002090537176,
+    "unsupported_settlement": 1
+  },
+  "protocol": {
+    "alpha": 0.05,
+    "cost_basis": "Assumed flat entry friction per share; no exit fee; fixed cash budget includes friction.",
+    "development_coverage_met": true,
+    "primary_model": "logistic",
+    "quote_basis": "Paired v2 indicative histories; normalized pair for forecasting only",
+    "test": "H0: expected net return <= 0. H1: expected net return > 0.",
+    "threshold": 0.03,
+    "threshold_rule": "Smallest preset net EV threshold with the required development position and card coverage. Use the lowest preset if none meet coverage; report that fallback."
+  },
+  "split_counts": {
+    "calibration": 217,
+    "selection": 204,
+    "train": 5283
+  },
+  "test": {
+    "all_eligible_forecasts": 803,
+    "common_bouts": 698,
+    "common_cards": 80,
+    "first": "2025-01-11",
+    "last": "2026-11-21"
+  }
+}

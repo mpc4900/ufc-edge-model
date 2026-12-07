@@ -1,0 +1,27 @@
+variable,meaning,units,source,availability,predictive_use,missing
+experience_diff,Prior UFC bouts (fighter A minus fighter B),bouts,UFCStats prior bouts,Prior results available strictly before cutoff,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+record_diff,Smoothed UFC win rate (fighter A minus fighter B),fraction,UFCStats prior bouts,Prior results available strictly before cutoff,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+recent_diff,Last five rated outcomes (fighter A minus fighter B),fraction,UFCStats prior bouts,Prior results available strictly before cutoff,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+inactivity_diff,Days since last UFC bout (fighter A minus fighter B),days,UFCStats prior bouts,Prior results available strictly before cutoff,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+sig_landed_rate_diff,Significant strikes landed (fighter A minus fighter B),per minute,UFCStats prior bouts,Prior results available strictly before cutoff,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+sig_absorbed_rate_diff,Significant strikes absorbed (fighter A minus fighter B),per minute,UFCStats prior bouts,Prior results available strictly before cutoff,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+sig_accuracy_diff,Significant striking accuracy (fighter A minus fighter B),fraction of attempts,UFCStats prior bouts,Prior results available strictly before cutoff,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+sig_defense_diff,Significant striking defense (fighter A minus fighter B),fraction of attempts,UFCStats prior bouts,Prior results available strictly before cutoff,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+td_rate_diff,Takedowns landed (fighter A minus fighter B),per 15 minutes,UFCStats prior bouts,Prior results available strictly before cutoff,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+td_accuracy_diff,Takedown accuracy (fighter A minus fighter B),fraction of attempts,UFCStats prior bouts,Prior results available strictly before cutoff,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+td_defense_diff,Takedown defense (fighter A minus fighter B),fraction of attempts,UFCStats prior bouts,Prior results available strictly before cutoff,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+sub_rate_diff,Submission attempts (fighter A minus fighter B),per 15 minutes,UFCStats prior bouts,Prior results available strictly before cutoff,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+control_rate_diff,Control time (fighter A minus fighter B),minutes per 15 minutes,UFCStats prior bouts,Prior results available strictly before cutoff,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+elo_diff,Opponent-adjusted rating (fighter A minus fighter B),rating points,UFCStats prior bouts,Prior results available strictly before cutoff,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+age_diff,Age at cutoff (fighter A minus fighter B),years,UFCStats tape,Tape retrieved retrospectively,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+reach_diff,Reach (fighter A minus fighter B),inches,UFCStats tape,Tape retrieved retrospectively,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+height_diff,Height (fighter A minus fighter B),inches,UFCStats tape,Tape retrieved retrospectively,Allowed,"One or both fighter values absent; signed input set to 0, missing flag on"
+rounds_context,Scheduled rounds inferred from published round format,rounds,UFCStats,Scheduled,Allowed,Training median and flag
+weight_limit_context,Standard division weight limit,lb,UFCStats,Scheduled,Allowed,Catchweight/open/unknown use training median and flag
+cutoff_utc,Prediction information limit,UTC,UFCStats date,Prior UTC midnight,Timing only,Invalid
+y,1 when fighter A wins and 0 when B wins,indicator,UFCStats results,Post-event,Training label or evaluation,Draw or no contest
+price_a / price_b,Observed native outcome-token indicative prices,USD/share,Polymarket v2,Pre-cutoff eligible interval,Benchmark and strategy only,No accepted observation
+market_probability_a,Price A divided by the two-price sum,fraction,Polymarket v2,Both prices eligible,Benchmark only,Paired prices missing
+payout_a / payout_b,"Terminal resolution pointer, checked against UFC result",USD/share,Polymarket Gamma,Post-event,Settlement only,Unverified settlement
+net_profit,"Shares times payout less purchase price, minus entry and exit fees",USD,Simulation,Post-event,Evaluation only,Pass or unsupported settlement
+raw_id / request_id,SHA-256 request key linking normalized rows to exact source,text,Snapshot requests,At retrieval,Provenance only,No associated request

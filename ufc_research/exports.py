@@ -83,6 +83,9 @@ def reproduction_bundle(snapshot, run_path=None, extra_paths=()):
     paths.extend(sorted((ROOT / "ufc_research").glob("*.py")))
     paths.extend(sorted((ROOT / "ui").glob("*.py")))
     paths.extend(sorted((ROOT / "docs").glob("*.md")))
+    paths.extend(sorted((ROOT / "docs").glob("*.json")))
+    paths.extend(sorted((ROOT / "scripts").glob("*.py")))
+    paths.extend(sorted((ROOT / ".streamlit").glob("*.toml")))
     paths.extend(sorted(path for path in snapshot.iterdir() if path.is_file()))
     if run_path:
         paths.extend(sorted(path for path in run_path.iterdir() if path.is_file()))
