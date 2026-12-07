@@ -6,9 +6,10 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from ufc_research.finance import return_metrics
+from ufc_research.finance import market_resolutions, return_metrics, settle_positions
 from ufc_research.models import MODEL_LABELS
-from ufc_research.runs import HYPOTHESIS, study_ledger
+from ufc_research.runs import HYPOTHESIS
+from ufc_research.sizing import DEFAULT_WIN_FLOOR, select_replay_positions
 from ufc_research.sources import ROOT
 from ui.dashboard import event_choices
 from ui.diagnostics import calibration_diagnostic, earlier_backtest, logistic_coefficients
@@ -238,16 +239,22 @@ def ledger_view(run):
             cost = b.number_input("Scenario friction per share", min_value=0.0, max_value=0.50,
                                   value=config["cost_per_share"], step=0.01)
             ev = c.number_input("Scenario net EV threshold", min_value=0.0, max_value=0.50, value=threshold, step=0.01)
+            win_floor = st.number_input("Scenario minimum model win chance (%)", min_value=0.0, max_value=100.0,
+                                        value=DEFAULT_WIN_FLOOR * 100, step=1.0, help="Set to 0 to turn off the floor.")
             apply = st.form_submit_button("Apply exploratory scenario")
         st.button("Reset to reference settings", on_click=reset_ledger_scenario)
     if apply:
-        st.session_state["ledger_scenario"] = (run_id, model, cost, ev)
+        st.session_state["ledger_scenario"] = (run_id, model, cost, ev, win_floor)
     scenario_key = st.session_state.get("ledger_scenario")
     if scenario_key and scenario_key[0] == run_id:
-        _, selected, friction, margin = scenario_key
-        work = study_ledger(run["predictions"], run["data"], selected, "test", margin, friction, config["cash_budget"])
+        _, selected, friction, margin, *probability_settings = scenario_key
+        minimum = probability_settings[0] if probability_settings else 0.0
+        forecasts = run["predictions"].loc[run["predictions"]["model_type"].eq(selected)]
+        decisions = select_replay_positions(forecasts, margin, friction, config["cash_budget"], minimum / 100)
+        work = settle_positions(decisions, market_resolutions(run["data"]))
+        skipped = int(work["probability_floor_blocked"].sum())
         st.info(f"Exploratory scenario · {MODEL_NAMES[selected]} · ${friction:.2f}/share friction · "
-                f"${margin:.2f}/share threshold · {len(work)} market-linked opportunities.")
+                f"${margin:.2f}/share threshold · {minimum:g}% win-chance floor · {skipped:,} picks skipped.")
     else:
         work = locked
         st.caption("Showing locked reference decisions.")
@@ -285,9 +292,14 @@ def ledger_view(run):
     table["Paper decision"] = table["selected_fighter"].where(table["decision"].eq("POSITION"), "Passed")
     table["Entry price"] = table["entry_price"].where(table["decision"].eq("POSITION")).map(pct)
     table["Net P&L"] = table["net_profit"].map(dollars)
-    display_table(table.rename(columns={"fight_date": "Date", "event": "Card"})[
-        ["Date", "Fight", "Official result", "Paper decision", "Entry price", "Net P&L", "Card"]
-    ], height=420)
+    columns = ["Date", "Fight", "Official result", "Paper decision", "Entry price", "Net P&L", "Card"]
+    if "probability_floor_blocked" in table:
+        blocked = table["probability_floor_blocked"]
+        table.loc[blocked, "Paper decision"] = "Win chance below floor"
+        table.loc[blocked, "Entry price"] = table.loc[blocked, "entry_price"].map(pct)
+        table["Model win chance"] = table["selected_probability"].map(pct)
+        columns.insert(4, "Model win chance")
+    display_table(table.rename(columns={"fight_date": "Date", "event": "Card"})[columns], height=420)
     download_csv("Download displayed decision records", work, f"{run_id}-displayed-ledger.csv")
     if work.empty:
         return

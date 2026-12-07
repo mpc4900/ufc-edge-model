@@ -6,7 +6,7 @@ import streamlit as st
 
 from ufc_research.factor_study import REPORT_TITLE, REPORT_URL, run_factor_study
 from ufc_research.features import FEATURE_INFO
-from ufc_research.sizing import EV_ANCHOR, SIZING_RULES, replay_sizing
+from ufc_research.sizing import DEFAULT_WIN_FLOOR, EV_ANCHOR, SIZING_RULES, replay_sizing
 from ui.shared import display_table, dollars, download_csv, page_heading, page_url, pct
 
 KELLY_SOURCE = "https://doi.org/10.1002/j.1538-7305.1956.tb03809.x"
@@ -99,9 +99,12 @@ def factor_page(run):
 def sizing_method_note():
     st.markdown("**1. Estimate the edge.** Subtract the market entry price and assumed costs from the model's win chance. "
                 "The result is expected profit per $1 contract.")
-    st.markdown("**2. Choose the stake.** Flat sizing uses one stake. EV-weighted sizing increases the stake with the "
+    st.markdown("**2. Check the win chance.** The highest-EV side must meet both the EV threshold and the win-chance floor. "
+                "A fighter with a 10% win chance at a 2¢ price and 2¢ cost has 6¢ of expected profit per share. "
+                "The 15% floor still skips that position because the model gives it a 90% chance of losing.")
+    st.markdown("**3. Choose the stake.** Flat sizing uses one stake. EV-weighted sizing increases the stake with the "
                 "edge. Fractional Kelly also accounts for the potential payoff at the entry price.")
-    st.markdown("**3. Limit exposure.** Each rule uses the same qualifying positions and the same caps per fight and card. "
+    st.markdown("**4. Limit exposure.** Each rule uses the same qualifying positions and the same caps per fight and card. "
                 "Each card has a fresh, fixed risk budget.")
     with st.expander("Show the sizing formulas"):
         st.code("all-in price = entry price + assumed cost\n"
@@ -122,7 +125,11 @@ def render_sizing(run):
                 "return on settled cash, and the worst drop from a previous profit peak.")
     options = ["Reference forecast", "Factor-study regression"]
     default = int(st.query_params.get("forecast") == "factors")
-    forecast = st.selectbox("Forecast source", options, index=default)
+    source, probability = st.columns(2)
+    forecast = source.selectbox("Forecast source", options, index=default)
+    win_floor = probability.number_input("Minimum model win chance (%)", min_value=0.0, max_value=100.0,
+                                         value=DEFAULT_WIN_FLOOR * 100, step=1.0)
+    st.caption("Skip a paper bet below this win chance, even when its expected value qualifies. Set it to 0 to turn it off.")
     with st.expander("Sizing settings"):
         a, b, c = st.columns(3)
         capital = a.number_input("Paper capital", 1000.0, 1000000.0, 10000.0, step=1000.0)
@@ -140,19 +147,32 @@ def render_sizing(run):
         factor = factor_study(run, run_id)
         predictions = factor["forecasts"]
         st.caption(f"Using {factor['selected']}, selected on earlier fights in Factor research.")
-    summary, ledger, line = sized_replay(
-        predictions, run, run_id, forecast, capital=capital, flat_stake=flat, fraction=fraction,
-        fight_limit=fight_cap / 100, card_limit=card_cap / 100, threshold=threshold, entry_cost=fee,
-    )
+    settings = dict(capital=capital, flat_stake=flat, fraction=fraction, fight_limit=fight_cap / 100,
+                    card_limit=card_cap / 100, threshold=threshold, entry_cost=fee)
+    summary, ledger, line = sized_replay(predictions, run, run_id, forecast, **settings,
+                                        minimum_win_probability=win_floor / 100)
+    eligible = ledger.loc[ledger["sizing_rule"].eq("Flat stake")]
+    skipped = int(eligible["probability_floor_blocked"].sum())
+    if win_floor:
+        st.markdown(f"**{skipped:,} EV-qualified picks skipped** by the {win_floor:g}% win-chance floor.")
+    else:
+        st.markdown("**Win-chance floor is off.**")
     st.caption(f"{dollars(flat)} flat stake · {fraction:.2f}× Kelly · {fight_cap:g}% per-fight cap · "
                f"{card_cap:g}% per-card cap · {dollars(fee)}/share assumed cost. The reference headline above uses the saved run.")
     labels = {"sizing_rule": "Sizing rule", "settled": "Settled", "initial_cash_outlay": "Settled stake",
               "net_profit": "Net P&L", "estimate": "Net ROI", "max_cash_drawdown": "Worst cash drawdown"}
     table = summary[list(labels)].rename(columns=labels)
+    no_floor = summary
+    if skipped:
+        no_floor, _, _ = sized_replay(predictions, run, run_id, forecast, **settings, minimum_win_probability=0.0)
+    table["P&L change vs. no floor"] = table["Net P&L"] - table["Sizing rule"].map(
+        no_floor.set_index("sizing_rule")["net_profit"]
+    )
+    st.caption("The P&L comparison keeps the forecast, costs and stake settings fixed.")
     display_table(table, column_config={
         "Net ROI": st.column_config.NumberColumn(format="percent"),
         **{field: st.column_config.NumberColumn(format="dollar")
-           for field in ("Settled stake", "Net P&L", "Worst cash drawdown")},
+           for field in ("Settled stake", "Net P&L", "Worst cash drawdown", "P&L change vs. no floor")},
     })
     active = summary[summary["settled"].gt(0)]
     if len(active):
@@ -178,9 +198,19 @@ def render_sizing(run):
     download_csv("Download sizing comparison", table, f"{run_id}-sizing-comparison.csv")
     with st.expander("Inspect stakes by fight"):
         chosen = st.selectbox("Sizing rule to inspect", list(SIZING_RULES))
-        settlement = ledger[ledger["sizing_rule"].eq(chosen) & ledger["decision"].eq("POSITION")].copy()
+        chosen_rows = ledger.loc[ledger["sizing_rule"].eq(chosen)]
+        show_skipped = st.checkbox("Show picks skipped by the win-chance floor")
+        row_filter = chosen_rows["probability_floor_blocked"] if show_skipped else chosen_rows["decision"].eq("POSITION")
+        settlement = chosen_rows.loc[row_filter].copy()
         settlement["Fight"] = settlement["fighter_a"] + " vs " + settlement["fighter_b"]
         columns = {"fight_date": "Fight date", "Fight": "Fight", "selected_fighter": "Paper side",
+                   "selected_probability": "Model win chance", "entry_price": "Price/share",
                    "edge_after_cost": "EV/share", "budget": "Stake", "net_profit": "Net P&L"}
-        display_table(settlement[list(columns)].rename(columns=columns), height=345)
+        if show_skipped and settlement.empty:
+            st.info("The current win-chance floor skipped no picks.")
+        display_table(settlement[list(columns)].rename(columns=columns), height=345, column_config={
+            "Model win chance": st.column_config.NumberColumn(format="percent"),
+            **{field: st.column_config.NumberColumn(format="dollar")
+               for field in ("Price/share", "EV/share", "Stake", "Net P&L")},
+        })
         download_csv("Download stakes and settlements", ledger, f"{run_id}-sizing-ledger.csv")

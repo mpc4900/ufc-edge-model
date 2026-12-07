@@ -6,7 +6,7 @@ import pytest
 
 from ufc_research.factor_study import FEATURE_SETS, fit_logit, predict_logit, run_factor_study
 from ufc_research.runs import REFERENCE, load_run
-from ufc_research.sizing import replay_sizing, size_decisions
+from ufc_research.sizing import replay_sizing, select_replay_positions, size_decisions
 
 
 @pytest.fixture(scope="module")
@@ -29,6 +29,29 @@ def test_fractional_kelly_calculation_and_proportional_card_cap():
     assert result.at[2, "budget"] == 0
 
 
+def test_win_probability_floor_screens_the_highest_ev_side_before_sizing():
+    forecasts = pd.DataFrame({
+        "prediction_id": ["1", "2", "3", "4"], "bout_id": ["a", "b", "c", "d"],
+        "probability_a": [.10, .90, .15, .10], "price_a": [.02, .98, .07, .08],
+        "price_b": [.84, .02, .95, .95],
+    }).assign(event_id="card", fight_date="2026-01-01", fighter_a="A", fighter_b="B", token_a="a", token_b="b",
+              quote_status="paired", partition="test", market_id="market")
+
+    original = select_replay_positions(forecasts, .03, .02, 100, 0)
+    assert original["decision"].tolist() == ["POSITION", "POSITION", "POSITION", "PASS"]
+    assert original.loc[0, "edge_after_cost"] == pytest.approx(.06)
+    at_floor = select_replay_positions(forecasts, .03, .02, 100, .10)
+    assert at_floor["decision"].equals(original["decision"])
+
+    guarded = select_replay_positions(forecasts, .03, .02, 100, .15)
+    assert guarded["decision"].tolist() == ["PASS", "PASS", "POSITION", "PASS"]
+    assert guarded["probability_floor_blocked"].tolist() == [True, True, False, False]
+    assert guarded["selected_side"].tolist() == ["a", "b", "a", "a"]
+    assert guarded.loc[0, "decision_reason"] == "model win chance below the minimum"
+    assert guarded.loc[3, "decision_reason"] == original.loc[3, "decision_reason"]
+    assert guarded.loc[:1, "budget"].eq(0).all()
+
+
 def test_default_flat_sizing_reproduces_reference_ledger(reference):
     protocol = reference["metrics"]["protocol"]
     settings = dict(capital=10000, flat_stake=100, fraction=.25, fight_limit=.02, card_limit=.20,
@@ -46,6 +69,17 @@ def test_default_flat_sizing_reproduces_reference_ledger(reference):
     assert stakes["budget"].max() <= 200 + 1e-8
     assert stakes.groupby("sizing_rule")["bout_id"].apply(frozenset).nunique() == 1
     assert summary.set_index("sizing_rule").loc["EV-weighted", "net_profit"] > baseline["net_profit"]
+
+    guarded_summary, guarded_ledger, _ = replay_sizing(
+        forecasts, reference["data"], reference["config"], **settings, minimum_win_probability=.20,
+    )
+    skipped = guarded_ledger.loc[guarded_ledger["probability_floor_blocked"]]
+    assert skipped.groupby("sizing_rule")["bout_id"].apply(frozenset).nunique() == 1
+    assert set(skipped["selected_fighter"]) == {"Ozzy Diaz", "Eric McConico"}
+    assert skipped["settlement_status"].eq("pass").all()
+    guarded_flat = guarded_summary.set_index("sizing_rule").loc["Flat stake"]
+    assert guarded_flat["settled"] == baseline["settled"] - 2
+    assert guarded_flat["net_profit"] == pytest.approx(baseline["net_profit"] + 200)
 
     none, _, _ = replay_sizing(forecasts, reference["data"], reference["config"], **(settings | {"threshold": 1.0}))
     assert none["settled"].eq(0).all()

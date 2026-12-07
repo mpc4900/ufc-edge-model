@@ -7,6 +7,27 @@ from ufc_research.finance import DECISION_INPUTS, market_resolutions, return_met
 
 SIZING_RULES = ("Flat stake", "EV-weighted", "Fractional Kelly")
 EV_ANCHOR = 0.10
+DEFAULT_WIN_FLOOR = 0.15
+
+
+def select_replay_positions(predictions, threshold, entry_cost, flat_stake, minimum_win_probability):
+    """Apply the win-probability floor to the original pick before using any outcomes."""
+    if not 0 <= minimum_win_probability <= 1:
+        raise ValueError("Minimum win probability must be between 0 and 1")
+    test = predictions.loc[predictions["partition"].eq("test") & predictions["market_id"].notna(), DECISION_INPUTS]
+    selected = select_positions(test, threshold, entry_cost, flat_stake)
+    # The probability for fighter B comes from 1 - p(A), so allow for rounding at the floor.
+    blocked = selected["decision"].eq("POSITION") & selected["selected_probability"].add(1e-12).lt(
+        minimum_win_probability
+    )
+    selected["minimum_win_probability"] = minimum_win_probability
+    selected["probability_floor_blocked"] = blocked
+    selected.loc[blocked, "decision"] = "PASS"
+    selected.loc[blocked, "decision_reason"] = "model win chance below the minimum"
+    selected.loc[blocked, "budget"] = 0.0
+    if minimum_win_probability:
+        selected["decision_id"] += f"/win-floor-{minimum_win_probability:g}"
+    return selected
 
 
 def size_decisions(decisions, rule, capital, flat_stake, fraction, fight_limit, card_limit):
@@ -42,10 +63,9 @@ def size_decisions(decisions, rule, capital, flat_stake, fraction, fight_limit, 
 
 
 def replay_sizing(predictions, data, config, *, capital, flat_stake, fraction, fight_limit, card_limit,
-                  threshold, entry_cost):
+                  threshold, entry_cost, minimum_win_probability=0.0):
     """Run all sizing rules on identical forecasts, prices, edge gates and settlements."""
-    test = predictions.loc[predictions["partition"].eq("test") & predictions["market_id"].notna(), DECISION_INPUTS]
-    selected = select_positions(test, threshold, entry_cost, flat_stake)
+    selected = select_replay_positions(predictions, threshold, entry_cost, flat_stake, minimum_win_probability)
     resolutions = market_resolutions(data)
     results, ledgers, series = [], [], []
     for rule in SIZING_RULES:
