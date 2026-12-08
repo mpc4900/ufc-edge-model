@@ -25,8 +25,8 @@ The Backtest chart and period summaries follow the comparison guidance in
 the [Office for National Statistics service manual](https://service-manual.ons.gov.uk/data-visualisation/guidance/principles).
 
 The earlier UFC 330 return reconciles from the repository's
-[recorded paper ledger](../seed_prediction_log.csv). The earlier forecast
-holdout is documented in the [old model card](../model_card.json). The site
+[recorded paper ledger](../research/earlier_backtest/seed_prediction_log.csv). The earlier forecast
+holdout is documented in the [old model card](../research/earlier_backtest/model_card.json). The site
 reads the existing historical run and its source snapshot.
 
 ## Factor study and paper sizing

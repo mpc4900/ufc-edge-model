@@ -37,4 +37,5 @@ model on earlier fights, then test it on the 2025–2026 sample.
 - [Model explanation](../docs/MODEL_EXPLANATION.md)
 - [Data used in the model and backtest](data_used/) and [the saved test run](runs/ufc-aaff0469ef0b55/)
 - [Backtest ledger](runs/ufc-aaff0469ef0b55/ledger.csv) and [forecast scores](runs/ufc-aaff0469ef0b55/forecast_scores.csv)
+- [Earlier UFC 330 paper records](earlier_backtest/)
 - [Verification report](../docs/VERIFICATION.md) and [reproduction commands](../docs/RUNNING.md)

@@ -90,8 +90,6 @@ screenshots show Factors and the Backtest chart set to 2026. The submission
 ZIP contains the executed notebook, both slide formats and the source data.
 All 26 tests passed.
 
-A temporary Cloudflare Quick Tunnel served a read-only Streamlit instance
-built from the public branch. In a browser, Backtest rendered actual
-returns, Factors displayed the model explanation, and Run analysis kept
-operator actions disabled. Permanent Community Cloud hosting requires the
-project owner's Streamlit sign-in.
+The [public Streamlit Community Cloud app](https://ufc-edge-research.streamlit.app/)
+runs from the research branch. A signed-out browser loaded Fight cards,
+Factors and the same Backtest results. Run analysis kept operator actions disabled.

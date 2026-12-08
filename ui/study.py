@@ -16,7 +16,7 @@ from ui.dashboard import event_choices
 from ui.diagnostics import calibration_diagnostic, earlier_backtest, logistic_coefficients
 from ui.scoreboard import UFC_334
 from ui.research_lab import reference_sizing, render_sizing, sizing_method_note
-from ui.shared import display_table, dollars, download_csv, navigate, page_heading, page_url, pct, pp, source_link
+from ui.shared import SOURCE_URL, display_table, dollars, download_csv, navigate, page_heading, page_url, pct, pp, source_link
 
 MODEL_NAMES = {"market": "Polymarket", **MODEL_LABELS}
 EQUITY = "#a72b39"
@@ -169,7 +169,7 @@ def published_details(run):
                             f"[See the same card in the new backtest]({url}).")
             st.caption(f"The earlier model's separate forecast test reported {pct(earlier['forecast_accuracy'], 2)} winner accuracy "
                        f"on {earlier['forecast_fights']} bouts. It measured picks. The paper-ledger ROI came from {earlier['positions']} settlements.")
-            st.link_button("Original paper records", source_link(run, "seed_prediction_log.csv"))
+            st.link_button("Original paper records", f"{SOURCE_URL}/blob/main/seed_prediction_log.csv")
         else:
             st.info("The earlier model card and paper ledger are available in the project repository.")
     with st.expander("Published flat-stake run and robustness"):

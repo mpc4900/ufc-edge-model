@@ -80,10 +80,12 @@ Run `python -m ufc_research.context_study` to fit and replay the follow-up.
   and wrote during refresh. The original all-history gradient booster also
   carried metrics from another chronological estimator. Current fighter totals
   and a 12-row starter notebook were unsuitable for historical predictions.
-  Legacy files remain in Git history and the old workbook runners remain
-  available. They do not load in the research app. Local workbooks with the two
+  The old app, workbook scripts, and model files are on the
+  [original branch](https://github.com/mpc4900/ufc-edge-model/tree/main).
+  The live Backtest uses the [saved UFC 330 paper records](earlier_backtest/)
+  for its comparison with the earlier project. Local workbooks with the two
   expected sheets exist, but the shipped model's exact workbook and training
-  provenance are unspecified. They were not used in the new evaluation.
+  provenance are unspecified.
 - **December 2 archive.** The named ZIP was unavailable in the supplied
   attachment, working files, Git history, and exact Gmail search. Its cited
   counts are prior check-in claims. The corresponding count reproduction,

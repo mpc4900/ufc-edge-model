@@ -46,8 +46,9 @@ def logistic_coefficients(artifact):
 
 def earlier_backtest(root):
     """Summarize the repository's recorded paper ledger and old model card."""
-    card_path = root / "model_card.json"
-    ledger_path = root / "seed_prediction_log.csv"
+    folder = root / "research" / "earlier_backtest"
+    card_path = folder / "model_card.json"
+    ledger_path = folder / "seed_prediction_log.csv"
     if not all(path.is_file() for path in (card_path, ledger_path)):
         return None
     card = json.loads(card_path.read_text())

@@ -1,6 +1,6 @@
 # Code
 
-[Project home](../README.md) · [Research](../research/)
+[Project home](../README.md) · [Data Used](../research/data_used/) · [Research & Results](../research/)
 
 Start with [`app.py`](../app.py). It loads the saved run, sets up the
 sidebar, and opens the page you choose.

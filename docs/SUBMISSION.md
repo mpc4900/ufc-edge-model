@@ -7,8 +7,8 @@ first-person experiences before submitting if needed.
 
 The slides use screenshots of the Factors and Backtest pages. The notebook
 replays experience-weighted stakes using the original model and shows the
-2026 period alongside the full result. The [public GitHub branch](https://github.com/mpc4900/ufc-edge-model/tree/codex/ufc-research-website)
-contains the app and reproduction instructions.
+2026 period alongside the full result. The [GitHub homepage](https://github.com/mpc4900/ufc-edge-model)
+links to the public app, original data, presentation, and reproduction instructions.
 
 ## Colab and Drive
 

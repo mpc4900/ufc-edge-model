@@ -80,13 +80,14 @@ def reproduction_bundle(snapshot, run_path=None, extra_paths=()):
     paths = [ROOT / name for name in ("app.py", "model_engine.py", "research_cli.py", "requirements.txt",
              "research-requirements.txt", "Dockerfile", "README.md", "pytest.ini", "code/README.md",
              "research/README.md", "research/data_used/README.md", "research/SOURCES.md",
-             "research/DATA_SOURCES_AND_METHOD.md", "model_card.json", "seed_prediction_log.csv",
+             "research/DATA_SOURCES_AND_METHOD.md",
              "research/reference_config.json", "research/LICENSE-UFCStats-mirror.txt")]
     paths.extend(sorted((ROOT / "ufc_research").glob("*.py")))
     paths.extend(sorted((ROOT / "ui").glob("*.py")))
     paths.extend(sorted((ROOT / "ui").glob("*.css")))
     paths.extend(sorted((ROOT / "ui" / "assets").glob("*.jpg")))
     paths.extend(sorted((ROOT / "research" / "prefight").glob("*")))
+    paths.extend(sorted((ROOT / "research" / "earlier_backtest").glob("*")))
     paths.extend(sorted((ROOT / "docs").glob("*.md")))
     paths.extend(sorted((ROOT / "docs").glob("*.json")))
     paths.extend(sorted((ROOT / "scripts").glob("*.py")))
