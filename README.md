@@ -9,8 +9,11 @@ could help predict winners or find an edge against Polymarket after costs.
 
 - **[Live website](https://ufc-edge-research.streamlit.app/)** opens the fight cards, Factors, and Backtest.
 - **[Code](code/)** shows where the app starts, where each factor is calculated, and what to edit.
-- **[Research](research/)** has the backtest, sources, four slides, and reproducible notebook.
+- **[Data Used](research/data_used/)** lists the source files and the exact tables used in the backtest.
+- **[Research & Results](research/)** has the model, backtest, and reproducible notebook.
 - **[Website tour](docs/DEMO.md)** walks through a fight, the model inputs, and the results.
+
+**Presentation** · [Download the four-slide PowerPoint](https://raw.githubusercontent.com/mpc4900/ufc-edge-model/codex/ufc-research-website/research/deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pptx) · [View the PDF](research/deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pdf)
 
 ## What we found
 

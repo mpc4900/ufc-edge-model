@@ -5,7 +5,7 @@
 | Running research website and clear startup | `app.py`, six `ui` views, README and browser journey. Local address verified. |
 | Real inference, historic and current modes | Checksummed `models.joblib`, `model_cards.json`, and `predictions.csv.gz`. Current inference uses official UFC schedules and its own artifact. |
 | Correct event, fight, model and scenario controls | `ui/dashboard.py`, `ui/study.py`, browser event/ledger downloads and tests. |
-| Archived timing, source identity and audit | `research/public_snapshot`, `research/SOURCES.md`, `combined_market_prices.csv.gz`, `splits.csv.gz`, and `data_dictionary.csv`. |
+| Archived timing, source identity and audit | [Data Used](../research/data_used/), [Data Sources and Research Method](../research/DATA_SOURCES_AND_METHOD.md), `combined_market_prices.csv.gz`, `splits.csv.gz`, and `data_dictionary.csv`. |
 | Per-fight provenance and teaching path | Fight Analysis evidence ZIP, `docs/WORKED_EXAMPLE.md` and `docs/worked_example.json`. |
 | Reproducible model and paper study | CLI, reference artifacts, calibration and robustness tables, settled ledger, test suite and executed notebook. |
 | Long-running, stale, missing and failure states | Operator jobs, snapshot and artifact validation, live refresh fallback and unsupported-settlement evidence. |

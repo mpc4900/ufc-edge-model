@@ -3,8 +3,9 @@
 Start with `python -m streamlit run app.py --server.address=127.0.0.1 --server.port=8501`.
 It loads the reference pointer, hashes the run files, checks model
 compatibility and opens [the local application](http://127.0.0.1:8501).
-Packaged inputs and model assets live in `research/public_snapshot` and
-`research/runs`. Use the project README to install the Python 3.12 environment.
+[Data Used](../research/data_used/) links to the packaged inputs.
+Saved models and results live in `research/runs`.
+Use the project README to install the Python 3.12 environment.
 
 | File | Main path |
 | --- | --- |

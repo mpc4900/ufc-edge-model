@@ -79,8 +79,8 @@ def reproduction_bundle(snapshot, run_path=None, extra_paths=()):
     """Package the selected inputs/run using the same layout as a clean checkout."""
     paths = [ROOT / name for name in ("app.py", "model_engine.py", "research_cli.py", "requirements.txt",
              "research-requirements.txt", "Dockerfile", "README.md", "pytest.ini", "code/README.md",
-             "research/README.md", "research/SOURCES.md",
-             "model_card.json", "seed_prediction_log.csv",
+             "research/README.md", "research/data_used/README.md", "research/SOURCES.md",
+             "research/DATA_SOURCES_AND_METHOD.md", "model_card.json", "seed_prediction_log.csv",
              "research/reference_config.json", "research/LICENSE-UFCStats-mirror.txt")]
     paths.extend(sorted((ROOT / "ufc_research").glob("*.py")))
     paths.extend(sorted((ROOT / "ui").glob("*.py")))

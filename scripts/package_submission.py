@@ -42,6 +42,7 @@ def main():
             raise ValueError("Submission ZIP failed the integrity check")
         required = {
             "docs/worked_example.json", "research/public_snapshot/manifest.json",
+            "research/data_used/README.md", "research/DATA_SOURCES_AND_METHOD.md",
             f"research/runs/{run_id}/manifest.json", "research/runs/reference.json",
             f"research/deliverables/{STEM}.ipynb", f"research/deliverables/{STEM}.pptx",
             f"research/deliverables/{STEM}.pdf", "research/deliverables/Reference Figures.zip",
