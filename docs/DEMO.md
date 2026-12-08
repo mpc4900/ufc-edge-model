@@ -1,6 +1,6 @@
 # Demo the research site
 
-1. Open [UFC 334](http://127.0.0.1:8501/?page=events&event=402ea3b5ee233852).
+1. Open [UFC 334 on the live site](https://ufc-edge-research.streamlit.app/?page=events&event=402ea3b5ee233852).
    The main event shows Gane's result and both fighters' pre-fight estimates.
    The full card lists each winner and loser, the model pick, the market price
    for that pick, and the fixed paper strategy's result. Select a fight name to

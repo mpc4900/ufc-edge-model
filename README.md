@@ -7,6 +7,7 @@ Quantitative Methods and Data Analysis in Finance · American University
 For our class project, we asked whether stats from earlier UFC fights
 could help predict winners or find an edge against Polymarket after costs.
 
+- **[Live website](https://ufc-edge-research.streamlit.app/)** opens the fight cards, Factors, and Backtest.
 - **[Code](code/)** shows where the app starts, where each factor is calculated, and what to edit.
 - **[Research](research/)** has the backtest, sources, four slides, and reproducible notebook.
 - **[Website tour](docs/DEMO.md)** walks through a fight, the model inputs, and the results.

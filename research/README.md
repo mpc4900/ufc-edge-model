@@ -18,6 +18,8 @@ logistic model picked 442 winners. Polymarket picked 475 on those same
 fights. The 2026 gains and the full-period loss come from the same
 original model and stake rules.
 
+[Explore the Backtest](https://ufc-edge-research.streamlit.app/?page=results) · [See the Factors](https://ufc-edge-research.streamlit.app/?page=factors)
+
 ## Class materials
 
 - [Four-slide PowerPoint](deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pptx)
