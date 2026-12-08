@@ -78,7 +78,8 @@ def fight_evidence(row, archive, config, manifest, snapshot, explanation, ledger
 def reproduction_bundle(snapshot, run_path=None, extra_paths=()):
     """Package the selected inputs/run using the same layout as a clean checkout."""
     paths = [ROOT / name for name in ("app.py", "model_engine.py", "research_cli.py", "requirements.txt",
-             "research-requirements.txt", "Dockerfile", "README.md", "pytest.ini", "research/SOURCES.md",
+             "research-requirements.txt", "Dockerfile", "README.md", "pytest.ini", "code/README.md",
+             "research/README.md", "research/SOURCES.md",
              "model_card.json", "seed_prediction_log.csv",
              "research/reference_config.json", "research/LICENSE-UFCStats-mirror.txt")]
     paths.extend(sorted((ROOT / "ufc_research").glob("*.py")))

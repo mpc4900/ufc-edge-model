@@ -1,0 +1,38 @@
+# Research
+
+[Project home](../README.md) · [Code](../code/)
+
+## Results
+
+These are paper results after assumed costs. Experience weighting raises
+stakes when both fighters have more prior UFC bouts with recorded stats.
+
+| Backtest period | Settled bets | Experience-weighted P&L | Flat-stake P&L |
+| --- | ---: | ---: | ---: |
+| 2025 | 240 | −$3,288.14 | −$3,637.82 |
+| 2026 through November 21 | 263 | +$1,979.33 | +$1,408.15 |
+| Full backtest | 503 | −$1,308.81 | −$2,229.66 |
+
+The forecast test covers 698 distinct fights across 80 cards. The
+logistic model picked 442 winners. Polymarket picked 475 on those same
+fights. The 2026 gains and the full-period loss come from the same
+original model and stake rules.
+
+## Class materials
+
+- [Four-slide PowerPoint](deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pptx)
+- [Matching PDF](deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pdf)
+- [Executed notebook](deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.ipynb)
+- [Complete submission ZIP](deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.zip)
+
+## Data and method
+
+We build each fighter's stats using earlier bouts and compare model
+probabilities with archived Polymarket prices. We fit and choose the
+model on earlier fights, then test it on the 2025–2026 sample.
+
+- [Source notes and what was excluded](SOURCES.md)
+- [Model explanation](../docs/MODEL_EXPLANATION.md)
+- [Frozen data snapshot](public_snapshot/) and [the saved test run](runs/ufc-aaff0469ef0b55/)
+- [Backtest ledger](runs/ufc-aaff0469ef0b55/ledger.csv) and [forecast scores](runs/ufc-aaff0469ef0b55/forecast_scores.csv)
+- [Verification report](../docs/VERIFICATION.md) and [reproduction commands](../docs/RUNNING.md)
