@@ -335,7 +335,7 @@ def calculation_view(row, card, explanation, run, current):
                     "transformed_x": "Scaled input", "coefficient": "Fitted weight", "log_odds_contribution": "Contribution"})
                 display_table(terms, height=350)
         st.link_button("Read the calculation code", source_link(run, "ufc_research/models.py"))
-    if not current and st.button("See how we fit the regressions"):
+    if not current and st.button("Explore the model factors"):
         navigate("factors")
 
 def fight_page(run, models):

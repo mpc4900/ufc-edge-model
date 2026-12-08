@@ -6,6 +6,7 @@ import pandas as pd
 from streamlit.testing.v1 import AppTest
 
 from ui import dashboard
+from ufc_research.features import FEATURES
 from ufc_research.sources import ROOT
 
 
@@ -97,23 +98,42 @@ def test_card_pnl_is_the_whole_card_even_with_a_fight_filter():
     assert not app.exception and total() == original
 
 
-def test_backtest_opens_on_experience_weighted_stakes_and_keeps_the_published_result():
+def test_backtest_shows_the_full_result_and_both_years():
     app = AppTest.from_file(ROOT / "app.py", default_timeout=35)
     app.query_params["page"] = "results"
     app.run()
     assert not app.exception
 
-    def metrics():
-        return {metric.label: metric.value for metric in app.metric}
-
-    strategy = next(widget for widget in app.selectbox if widget.label == "Paper strategy")
-    assert strategy.options == ["Experience-weighted", "Published reference"]
-    assert strategy.value == "Experience-weighted"
-    assert metrics()["Net paper P&L"] == "-$1,308.81"
-    assert metrics()["Cash committed"] == "$50,400.00"
+    assert {metric.label: metric.value for metric in app.metric} == {
+        "Full backtest": "-$1,308.81",
+        "2025 through Dec 13": "-$3,288.14",
+        "2026 through Nov 21": "+$1,979.33",
+    }
     assert any("-$2,229.66" in item.value for item in app.markdown)
-
-    strategy.set_value("Published reference").run()
+    chart_period = app.get("button_group")[0]
+    assert chart_period.value == "Full backtest"
+    chart_period.set_value("2026").run()
     assert not app.exception
-    assert metrics()["Net paper P&L"] == "-$2,229.66"
-    assert metrics()["Settled paper bets"] == "503 / 504"
+    assert any("2026-01-24 through 2026-11-21" in item.value for item in app.caption)
+    assert any("+$1,979.33" in item.value and "+$1,408.15" in item.value for item in app.markdown)
+
+
+def test_factor_slides_cover_the_model_inputs_and_open_direct_links():
+    app = AppTest.from_file(ROOT / "app.py", default_timeout=35)
+    app.query_params["page"] = "factors"
+    app.run()
+    assert not app.exception
+    selector = next(widget for widget in app.selectbox if widget.label == "Jump to a factor")
+    assert set(selector.options) >= {"Opponent-adjusted rating", "Prior UFC bouts", "Division weight limit"}
+    assert len(selector.options) == len(FEATURES) + 2
+    assert app.header[0].value == "Opponent-adjusted rating"
+    next(widget for widget in app.button if widget.label == "Next factor →").click().run()
+    assert not app.exception
+    assert app.header[0].value == "Prior UFC bouts"
+    assert any("Why we chose it" in item.value for item in app.markdown)
+
+    linked = AppTest.from_file(ROOT / "app.py", default_timeout=35)
+    linked.query_params.update({"page": "factors", "factor": "stake_experience"})
+    linked.run()
+    assert not linked.exception
+    assert linked.header[0].value == "Experience-weighted stakes"

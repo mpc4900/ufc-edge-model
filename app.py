@@ -5,8 +5,13 @@ import json
 import streamlit as st
 
 from ufc_research import runs, sources
-from ui import context_research, dashboard, model_upgrade, operations, research_lab, study
+from ui import context_research, dashboard, factors, model_upgrade, operations, research_lab, study
 from ui.shared import NAV, design, read_models, read_run, reference_manifest
+
+
+def reset_factor_subpage():
+    if "study" in st.query_params:
+        del st.query_params["study"]
 
 
 def main():
@@ -33,7 +38,8 @@ def main():
                 st.session_state["navigation"] = incoming if incoming in NAV else "events"
             elif st.session_state["navigation"] == "upgrade":
                 st.session_state["navigation"] = "factors"
-            page = st.radio("Pages", list(NAV), format_func=NAV.get, key="navigation", label_visibility="collapsed")
+            page = st.radio("Pages", list(NAV), format_func=NAV.get, key="navigation", label_visibility="collapsed",
+                            on_change=reset_factor_subpage)
             selected_run = (st.selectbox("Research run", list(choices), index=list(choices).index(requested)
                                          if requested in choices else 0, key="research_run")
                             if len(choices) > 1 else reference)
@@ -71,8 +77,10 @@ def main():
             research_lab.factor_page(run)
         elif research_view == "tuned":
             model_upgrade.upgrade_page(run)
-        else:
+        elif research_view == "context":
             context_research.context_page(run)
+        else:
+            factors.factors_page(run)
     elif page == "run":
         operations.run_page(run, folder, models)
     elif page == "about":

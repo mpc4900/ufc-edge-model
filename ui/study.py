@@ -1,5 +1,6 @@
 """Historical results and readable model explanations."""
 
+from datetime import timedelta
 from math import floor
 
 import altair as alt
@@ -20,7 +21,7 @@ from ui.shared import display_table, dollars, download_csv, navigate, page_headi
 MODEL_NAMES = {"market": "Polymarket", **MODEL_LABELS}
 EQUITY = "#a72b39"
 BLUE = "#255d97"
-PUBLISHED = "Published reference"
+FULL_PERIOD = "Full backtest"
 
 
 def calibration_chart(frame):
@@ -50,106 +51,105 @@ def calibration_chart(frame):
 
 
 def results_page(run, models):
-    page_heading("Backtest", "Compare paper returns, forecast accuracy, and bet sizing.")
-    panels = {"returns": "Paper returns", "accuracy": "Accuracy & calibration", "regression": "Logistic regression",
-              "sizing": "Bet sizing", "ledger": "Decision ledger"}
+    page_heading("Backtest", "Paper results from the original UFC model.")
+    panels = {"returns": "Paper returns", "sizing": "Bet sizing", "accuracy": "Accuracy & calibration",
+              "regression": "Logistic regression", "ledger": "Decision ledger"}
     default = panels.get(st.query_params.get("view"), panels["returns"])
-    returns, accuracy, regression, sizing, ledger = st.tabs(list(panels.values()), default=default)
+    returns, sizing, accuracy, regression, ledger = st.tabs(list(panels.values()), default=default)
     with returns:
         returns_view(run)
+    with sizing:
+        render_sizing(run)
     with accuracy:
         accuracy_view(run)
     with regression:
         regression_view(run, models["historical"]["logistic"])
-    with sizing:
-        render_sizing(run)
     with ledger:
         ledger_view(run)
 
 
-def returns_view(run):
-    strategy = st.selectbox("Paper strategy", [EXPERIENCE_RULE, PUBLISHED], key="backtest_return_strategy")
-    if strategy == EXPERIENCE_RULE:
-        experience_returns(run)
-    else:
-        published_returns(run)
-
-
-def return_headline(summary):
-    profit = summary["net_profit"]
-    columns = st.columns(4)
-    columns[0].metric("Net paper P&L", ("+" if profit > 0 else "") + dollars(profit))
-    columns[1].metric("Net return", pct(summary["estimate"], 2))
-    columns[2].metric("Settled paper bets", f"{int(summary['settled']):,} / {int(summary['positions']):,}")
-    columns[3].metric("Cash committed", dollars(summary["initial_cash_outlay"]))
+def signed_dollars(profit):
+    return ("+" if pd.notna(profit) and profit > 0 else "") + dollars(profit)
 
 
 def paper_curve(ledger):
     """Accumulate settled dollars across all quoted dates for each forecast."""
     settled_profit = ledger["net_profit"].where(ledger["settlement_status"].eq("settled"), 0)
-    daily = ledger.assign(settled_profit=settled_profit).groupby(["fight_date", "Strategy"])["settled_profit"].sum()
+    daily = ledger.assign(settled_profit=settled_profit).groupby(["fight_date", "sizing_rule"])["settled_profit"].sum()
     if daily.empty:
         return
-    path = daily.unstack(fill_value=0).sort_index().cumsum().reset_index()
-    path["fight_date"] = pd.to_datetime(path["fight_date"])
-    plot = path.melt(id_vars="fight_date", var_name="Strategy", value_name="Cumulative P&L")
-    palette = {EXPERIENCE_RULE: "#087052", "Flat stake": EQUITY, PUBLISHED: EQUITY}
-    labels = [label for label in palette if label in path]
+    path = daily.unstack(fill_value=0).sort_index().cumsum()
+    path.index = pd.to_datetime(path.index)
+    first = path.index[0].to_pydatetime() - timedelta(days=1)
+    start = pd.DataFrame(0.0, index=pd.DatetimeIndex([first], name="fight_date"), columns=path.columns)
+    plot = pd.concat([start, path]).reset_index().melt(id_vars="fight_date", var_name="Strategy",
+                                                     value_name="Cumulative P&L")
+    palette = {EXPERIENCE_RULE: "#0c7161", "Flat stake": "#748397"}
     comparison = alt.Chart(plot).mark_line(strokeWidth=3).encode(
         x=alt.X("fight_date:T", title=None, axis=alt.Axis(format="%b %Y")),
-        y=alt.Y("Cumulative P&L:Q", axis=alt.Axis(format="$,.0f")),
-        color=alt.Color("Strategy:N", title=None, scale=alt.Scale(domain=labels, range=[palette[label] for label in labels]),
-                        legend=alt.Legend(orient="top") if len(labels) > 1 else None),
+        y=alt.Y("Cumulative P&L:Q", title="Cumulative paper P&L", axis=alt.Axis(format="$,.0f")),
+        color=alt.Color("Strategy:N", title=None, scale=alt.Scale(domain=list(palette), range=list(palette.values())),
+                        legend=alt.Legend(orient="top")),
         tooltip=[alt.Tooltip("Strategy:N"), alt.Tooltip("fight_date:T", title="Date"),
                  alt.Tooltip("Cumulative P&L:Q", format="$,.2f")],
     )
-    zero = alt.Chart(pd.DataFrame({"value": [0]})).mark_rule(color="#8192a8").encode(y="value:Q")
-    st.altair_chart((zero + comparison).properties(height=310).configure_view(stroke=None), width="stretch")
+    zero = alt.Chart(pd.DataFrame({"value": [0]})).mark_rule(color="#8192a8").encode(y=alt.Y("value:Q", title=None))
+    st.altair_chart((zero + comparison).properties(height=280).configure_view(stroke=None), width="stretch")
 
 
-def experience_returns(run):
+def returns_view(run):
     run_id = run["manifest"]["run_id"]
     config = run["config"]
     threshold = run["metrics"]["protocol"]["threshold"]
     budget, cost = config["cash_budget"], config["cost_per_share"]
-    summary, ledger, _ = reference_sizing(
+    _, ledger, _ = reference_sizing(
         run, run_id, flat_stake=budget, threshold=threshold, entry_cost=cost, rules=("Flat stake", EXPERIENCE_RULE)
     )
-    results = summary.set_index("sizing_rule")
-    baseline, experience = results.loc["Flat stake"], results.loc[EXPERIENCE_RULE]
-    st.caption(f"Original model · {int(experience['active_cards']):,} cards with settled bets · Same picks and prices as flat stakes")
-    return_headline(experience)
-    st.write("Use the smaller of the two fighters’ prior UFC bout counts with recorded stats. Before caps, "
-             f"2 bouts gives a **{dollars(.70 * budget)}** stake, 5 gives **{dollars(budget)}**, "
-             f"and 10 or more gives **{dollars(1.50 * budget)}**.")
+    weighted = ledger.loc[ledger["sizing_rule"].eq(EXPERIENCE_RULE)]
+    if weighted.empty:
+        st.info("This run has no paper positions to compare.")
+        return
+    years = weighted.groupby(weighted["fight_date"].str[:4])
+    periods = {FULL_PERIOD: weighted, **dict(iter(years))}
+    st.subheader("Net paper P&L")
+    st.caption("Experience-weighted stakes after assumed costs.")
+    with st.container(key="paper-periods"):
+        for column, (label, sample) in zip(st.columns(len(periods)), periods.items()):
+            result = return_metrics(sample, config, inference=False)
+            last = pd.Timestamp(sample["fight_date"].max())
+            heading = label if label == FULL_PERIOD else f"{label} through {last.strftime('%b')} {last.day}"
+            with column:
+                st.metric(heading, signed_dollars(result["net_profit"]))
+                st.caption(f"{pct(result['estimate'], 2)} return · {result['settled']:,} settled bets")
+
+    period = st.segmented_control("Chart period", list(periods), default=FULL_PERIOD) or FULL_PERIOD
+    shown = ledger.loc[ledger["fight_date"].isin(periods[period]["fight_date"])]
+    flat = return_metrics(shown.loc[shown["sizing_rule"].eq("Flat stake")], config, inference=False)
+    experience = return_metrics(periods[period], config)
     st.subheader("Cumulative profit and loss")
-    st.write(f"Flat stakes finished at **{dollars(baseline['net_profit'])}** on "
-             f"**{dollars(baseline['initial_cash_outlay'])}** in settled stakes.")
-    paper_curve(ledger.rename(columns={"sizing_rule": "Strategy"}))
-    interval = return_metrics(ledger.loc[ledger["sizing_rule"].eq(EXPERIENCE_RULE)], config)
-    if pd.notna(interval["ci_low"]):
-        st.caption(f"Experience-weighted 95% return interval · {pct(interval['ci_low'], 2)} to {pct(interval['ci_high'], 2)}.")
-    st.caption(f"{dollars(cost)}/share assumed cost · {dollars(threshold)}/share minimum net EV · 0% win-chance floor.")
-    st.markdown(f"[Adjust sizing and inspect prior-bout counts]({page_url('results', run=run_id, view='sizing')})")
+    first = pd.Timestamp(shown["fight_date"].min()).date().isoformat()
+    last = pd.Timestamp(shown["fight_date"].max()).date().isoformat()
+    st.caption(f"{first} through {last} · Each line starts at $0 and uses the same model picks and prices.")
+    paper_curve(shown)
+    st.write(f"**{period}** · Experience-weighted **{signed_dollars(experience['net_profit'])}** · "
+             f"Flat stakes **{signed_dollars(flat['net_profit'])}**")
+    st.markdown(f"[How experience changes stake size]({page_url('factors', run=run_id, factor='stake_experience')}) · "
+                f"[Replay and inspect bets]({page_url('results', run=run_id, view='sizing')})")
+    with st.expander("Costs, cash committed and uncertainty"):
+        st.write(f"{dollars(cost)}/share assumed cost · {dollars(threshold)}/share minimum expected profit · "
+                 "0% win-chance floor.")
+        st.write(f"Cash committed · Experience-weighted {dollars(experience['initial_cash_outlay'])} · "
+                 f"Flat stakes {dollars(flat['initial_cash_outlay'])}.")
+        if pd.notna(experience["ci_low"]):
+            st.write(f"Experience-weighted 95% return interval · {pct(experience['ci_low'], 2)} to {pct(experience['ci_high'], 2)}.")
+    published_details(run)
 
 
-def published_returns(run):
+def published_details(run):
     metrics, config = run["metrics"], run["config"]
     economic, protocol = metrics["economic"], metrics["protocol"]
     run_id = run["manifest"]["run_id"]
-    test = metrics["test"]
-    st.caption(f"Published historical run · {test['common_bouts']:,} fights with comparable forecasts and quotes · "
-               f"{test['first']} through {test['last']}")
-    return_headline(economic)
-    st.subheader("Cumulative profit and loss")
-    st.markdown(f"The strategy finished **{dollars(economic['net_profit'])}** after assumed costs. "
-                f"Its 95% return interval runs from **{pct(economic['ci_low'], 2)} to {pct(economic['ci_high'], 2)}**. "
-                "The range includes both gains and losses.")
-    paper_curve(run["ledger"].assign(Strategy=PUBLISHED))
-    st.caption(f"Settled positions made {dollars(economic['gross_profit'])} before {dollars(economic['entry_fees'])} "
-               "in assumed costs. The study used recorded prices without a historical order book or verified fee schedule.")
-
-    with st.expander("Why did the original backtest show a gain?"):
+    with st.expander("Earlier UFC 330 paper results"):
         earlier = earlier_backtest(ROOT)
         if earlier:
             old_return = earlier["net"] / earlier["stake"]
@@ -172,7 +172,10 @@ def published_returns(run):
             st.link_button("Original paper records", source_link(run, "seed_prediction_log.csv"))
         else:
             st.info("The earlier model card and paper ledger are available in the project repository.")
-    with st.expander("Rules, costs & uncertainty"):
+    with st.expander("Published flat-stake run and robustness"):
+        st.write(f"The published run finished **{signed_dollars(economic['net_profit'])}** with "
+                 f"**{economic['settled']:,} settled bets**. Its 95% return interval was "
+                 f"**{pct(economic['ci_low'], 2)} to {pct(economic['ci_high'], 2)}**.")
         standard_error = f"{100 * economic['se']:.2f} percentage points" if economic["se"] is not None else "unavailable"
         p_value = f"{economic['one_sided_p']:.3f}" if economic["one_sided_p"] is not None else "unavailable"
         st.write(f"{MODEL_NAMES[protocol['primary_model']]} required ${protocol['threshold']:.2f}/share in expected value after "
@@ -377,7 +380,7 @@ def about_page(run):
     run_id = run["manifest"]["run_id"]
     link = page_url("events", run=run_id, event=UFC_334, mode="historical")
     st.markdown(f"[Open UFC 334 results]({link})")
-    st.markdown(f"[See the selected model inputs and source coverage]({page_url('factors', run=run_id)})")
+    st.markdown(f"[Browse each model input]({page_url('factors', run=run_id)})")
     st.markdown(f"[Trace the original report through the first regression]({page_url('factors', run=run_id, study='original')})")
 
     st.subheader("From expected value to bet size")

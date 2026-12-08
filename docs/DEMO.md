@@ -5,12 +5,14 @@
    The full card lists each winner and loser, the model pick, the market price
    for that pick, and the fixed paper strategy's result. Select a fight name to
    see the detail. Use **View options** to compare trained models or filter rows.
-2. Open **Backtest** to see cumulative paper profit and loss and the original
-   UFC 330 comparison. **Accuracy & calibration** compares four forecasts on
+2. Open **Backtest** to see full-period and annual paper P&L. Use **Chart period**
+   to compare experience-weighted and flat stakes for either year. The
+   earlier UFC 330 comparison appears below the chart. **Accuracy & calibration** compares four forecasts on
    698 fights and shows how often the picks in each probability range won.
    **Logistic regression** shows the fitted weights. **Decision ledger**
    lets you inspect every stored decision or try another cost assumption.
-3. Open **How it works** for the three steps from fighter data to the backtest
+3. Open **Factors** to present one forecast input at a time, with its
+   definition and rationale. Open **How it works** for the steps from fighter data to the backtest
    and for screenshots of the running application.
 4. In **Fight cards**, select **Current / Upcoming** to refresh live asks.
    **Run analysis** and **Data & downloads** provide the checks and files behind
@@ -19,6 +21,8 @@
 Design references for this revision include the [official UFC 334 card](https://www.ufc.com/event/ufc-334),
 the [GOV.UK Design System table guidance](https://design-system.service.gov.uk/components/table/),
 and [scikit-learn's calibration guide](https://scikit-learn.org/stable/modules/calibration.html).
+The Backtest chart and period summaries follow the comparison guidance in
+the [Office for National Statistics service manual](https://service-manual.ons.gov.uk/data-visualisation/guidance/principles).
 
 The earlier UFC 330 return reconciles from the repository's
 [recorded paper ledger](../seed_prediction_log.csv). The earlier forecast
@@ -27,7 +31,7 @@ reads the existing historical run and its source snapshot.
 
 ## Factor study and paper sizing
 
-- **Factor research** starts with the original
+- **Original report and regression** in **Factors** links to the
   [UFC report by Nichols, Wang, and Chin](https://www.stat.cmu.edu/capstoneresearch/fall2024/315files_f24/team11.html).
   Its reach and striking questions motivated tests on reach, height and
   prior striking rates. Historical UFCStats data supply the measurements and
@@ -35,8 +39,7 @@ reads the existing historical run and its source snapshot.
   a combined regression, and the combined inputs without reach. Earlier
   validation accuracy chooses the feature set, with log loss as the tiebreaker.
   The final results and fitted weights can be downloaded independently.
-- **Bet sizing** replays either the published forecast or the selected factor
-  regression. It uses the same candidate fights and verified settlements for
+- **Bet sizing** replays the published forecast. It uses the same candidate fights and verified settlements for
   every rule in a comparison. Adjust flat stake, Kelly fraction, risk caps,
   minimum edge, and assumed cost. The comparison reports P&L, settled stake
   and drawdown alongside ROI.

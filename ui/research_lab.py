@@ -29,7 +29,8 @@ def reference_sizing(_run, run_id, **settings):
 def factor_page(run):
     run_id = run["manifest"]["run_id"]
     page_heading("Factor research", "From the original UFC report to a regression trained on historical fights.")
-    st.markdown(f"[See the latest model research]({page_url('factors', run=run_id)})")
+    st.markdown(f"[Browse model factors]({page_url('factors', run=run_id)}) · "
+                f"[See the latest model research]({page_url('factors', run=run_id, study='context')})")
     st.markdown(f"**Start with the research.** Nichols, Wang, and Chin examined reach, height, striking, "
                 f"weight classes, and betting odds in UFC fights. [{REPORT_TITLE}]({REPORT_URL})")
     with st.container(border=True):

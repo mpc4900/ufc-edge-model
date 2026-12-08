@@ -36,6 +36,7 @@ def context_page(run):
         st.info(f"This run could not load the context experiment. {error}")
         return
     run_id = run["manifest"]["run_id"]
+    st.markdown(f"[Browse the original model’s factors]({page_url('factors', run=run_id)})")
     scores = result["scores"].set_index("forecast")
     common = result["comparison"].loc[result["comparison"]["common_test"]]
     show_overview(result, len(common))

@@ -60,13 +60,15 @@ official futures available reports the source/schedule reason.
 
 ## Model research
 
-Open [Model research](http://127.0.0.1:8501/?page=factors) for the added
-pre-UFC records, venue history and fight-week source audit. Compare the
+Open [Factors](http://127.0.0.1:8501/?page=factors) to walk through each
+input of the original model. The [further factor research](http://127.0.0.1:8501/?page=factors&study=context) covers
+pre-UFC records, venue history and the fight-week source audit. Compare the
 context regression with Polymarket, the published forecast and a fair coin.
 Run both experiments offline from the bundled data.
 
 [Backtest](http://127.0.0.1:8501/?page=results) compares experience-weighted
-and flat stakes on the original model. Experience weighting uses the smaller
+and flat stakes on the original model across the full test and each year.
+Experience weighting uses the smaller
 of the two fighters' prior UFC bout counts with recorded stats.
 
 ```bash

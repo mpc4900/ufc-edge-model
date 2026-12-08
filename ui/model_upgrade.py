@@ -33,6 +33,7 @@ def get_upgrade(run):
 
 def upgrade_page(run):
     page_heading("Model research", "See what goes into each prediction and how it scores against Polymarket.")
+    st.markdown(f"[Browse the original model’s factors]({page_url('factors', run=run['manifest']['run_id'])})")
     try:
         result = get_upgrade(run)
     except ValueError as error:

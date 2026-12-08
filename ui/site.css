@@ -78,3 +78,18 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .card-pnl span {font-size: .95rem; color: var(--research-muted); font-weight: 650;}
 .card-pnl strong {font-size: 1.55rem; line-height: 1.1; color: var(--research-ink); font-variant-numeric: tabular-nums;}
 .card-pnl p {margin: 0; font-size: .86rem; color: var(--research-muted);}
+
+.block-container:has(.st-key-paper-periods),
+.block-container:has(.st-key-factor-slide) {padding-inline: clamp(1rem, 3vw, 2.75rem);}
+.st-key-paper-periods [data-testid="stMetric"] {
+    container-type: inline-size; background: #f5f8fc; border-top: 3px solid #9eaec1;
+}
+.st-key-paper-periods [data-testid="stMetricValue"] {font-size: clamp(.9rem, 16cqi, 2rem);}
+.st-key-factor-slide {
+    background: #f5f8fc;
+    border: 1px solid var(--research-rule);
+    border-radius: .9rem;
+    padding: clamp(1rem, 3vw, 1.8rem);
+}
+.st-key-factor-slide h2 {font-size: clamp(1.65rem, 3.3vw, 2.55rem);}
+.st-key-factor-slide [data-testid="stCaptionContainer"] p {color: #176459; font-weight: 650;}
