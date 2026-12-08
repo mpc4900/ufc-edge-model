@@ -7,6 +7,7 @@ Quantitative Methods and Data Analysis in Finance · American University
 Our class project compares pre-fight UFC statistics with Polymarket prices
 and tests a paper strategy using historical fights.
 
+- **[Live website](https://ufc-edge-research.streamlit.app/)** opens the fight cards, Factors, and Backtest.
 - **[Code](https://github.com/mpc4900/ufc-edge-model/tree/codex/ufc-research-website/code)** explains where to start and what each Python file does.
 - **[Research](https://github.com/mpc4900/ufc-edge-model/tree/codex/ufc-research-website/research)** has the results, data sources, four-slide presentation, and notebook.
 - **[Current project README](https://github.com/mpc4900/ufc-edge-model/tree/codex/ufc-research-website#readme)** explains how to run the website.
