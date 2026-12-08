@@ -96,6 +96,11 @@ branch `codex/ufc-research-website`, entry point `app.py`, Python 3.12, and
 the desired audience. This step requires access to a hosting workspace.
 No external site is implied by the local address.
 
+For a public deployment, sign in to [Streamlit Community Cloud](https://share.streamlit.io/),
+choose **Create app**, and deploy `mpc4900/ufc-edge-model` from GitHub using
+the branch and entry point above. Leave `UFC_RESEARCH_OPERATOR` unset.
+Open **Backtest** and **Factors** in a signed-out browser to check public access.
+
 ## Study and submission
 
 - [Sources and legacy audit](research/SOURCES.md)

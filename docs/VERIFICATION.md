@@ -76,3 +76,22 @@ and −3.88%, with higher cash committed and a larger cash drawdown.
 Chrome confirmed that changing costs reran the comparison, switching
 forecast source loaded the factor-study predictions, and the factor
 page displayed the held-out comparison. All 18 tests passed.
+
+## December 8 presentation and website handoff
+
+The executed notebook and website replay agreed on experience-weighted
+paper P&L. The 2026 subset earned $1,979.33 over 263 settlements. Across
+both years, the strategy lost $1,308.81 over 503 settlements. The full-run
+ROI standard error was 7.02 percentage points with card resampling.
+
+The presentation contains four editable slides. LibreOffice exported the
+matching four-page PDF, which was rendered and inspected. The two website
+screenshots show Factors and the Backtest chart set to 2026. The submission
+ZIP contains the executed notebook, both slide formats and the source data.
+All 26 tests passed.
+
+A temporary Cloudflare Quick Tunnel served a read-only Streamlit instance
+built from the public branch. In a browser, Backtest rendered actual
+returns, Factors displayed the model explanation, and Run analysis kept
+operator actions disabled. Permanent Community Cloud hosting requires the
+project owner's Streamlit sign-in.

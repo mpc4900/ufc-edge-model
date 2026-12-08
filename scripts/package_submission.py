@@ -45,6 +45,7 @@ def main():
             f"research/runs/{run_id}/manifest.json", "research/runs/reference.json",
             f"research/deliverables/{STEM}.ipynb", f"research/deliverables/{STEM}.pptx",
             f"research/deliverables/{STEM}.pdf", "research/deliverables/Reference Figures.zip",
+            "ui/assets/factors.jpg", "ui/assets/backtest.jpg", "research/prefight/pre_ufc_bouts.csv.gz",
         }
         if not required.issubset(package.namelist()):
             raise ValueError("Submission package lacks a required artifact")

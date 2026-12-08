@@ -5,6 +5,11 @@ notebook, research code, frozen data and output tables. The notebook opens
 with Data, Method and Reflection. Review the reflection and add your own
 first-person experiences before submitting if needed.
 
+The slides use screenshots of the Factors and Backtest pages. The notebook
+replays experience-weighted stakes using the original model and shows the
+2026 period alongside the full result. The [public GitHub branch](https://github.com/mpc4900/ufc-edge-model/tree/codex/ufc-research-website)
+contains the app and reproduction instructions.
+
 ## Colab and Drive
 
 1. Create a folder named **Cohen Matthew Cherwin Oliver Project** in Drive.

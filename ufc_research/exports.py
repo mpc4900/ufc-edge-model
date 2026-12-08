@@ -85,6 +85,7 @@ def reproduction_bundle(snapshot, run_path=None, extra_paths=()):
     paths.extend(sorted((ROOT / "ui").glob("*.py")))
     paths.extend(sorted((ROOT / "ui").glob("*.css")))
     paths.extend(sorted((ROOT / "ui" / "assets").glob("*.jpg")))
+    paths.extend(sorted((ROOT / "research" / "prefight").glob("*")))
     paths.extend(sorted((ROOT / "docs").glob("*.md")))
     paths.extend(sorted((ROOT / "docs").glob("*.json")))
     paths.extend(sorted((ROOT / "scripts").glob("*.py")))

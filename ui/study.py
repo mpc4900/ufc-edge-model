@@ -391,10 +391,10 @@ def about_page(run):
     st.subheader("Screens from the website")
     guide = [
         ("Fight cards", "fight-cards.jpg", "Start with the main event. Use the table to see who won each fight."),
-        ("Backtest", "backtest.jpg", "Follow the running profit or loss. Open Decision ledger to inspect the underlying positions."),
+        ("Backtest", "backtest.jpg", "Compare the full run with each year. The chart shown is the 2026 period."),
         ("Calibration", "calibration.jpg", "Compare predicted odds with how often the picks actually won."),
         ("Regression", "regression.jpg", "See the fitted weights and download the full coefficient table."),
-        ("Factor research", "factor-study.jpg", "Trace the published research to the candidate regressions and the final test."),
+        ("Factors", "factors.jpg", "Read what each original model input measures and why it is included."),
         ("Bet sizing", "bet-sizing.jpg", "Compare the same paper picks under flat stakes, EV weighting and fractional Kelly."),
     ]
     assets = ROOT / "ui" / "assets"

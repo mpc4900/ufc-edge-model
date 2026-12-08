@@ -120,7 +120,7 @@ cells = [
     import pandas as pd
     import matplotlib.pyplot as plt
     from IPython.display import display
-    from ufc_research import sources, runs, models, features, finance
+    from ufc_research import sources, runs, models, features, finance, sizing
 
     config = runs.configuration(project / "research" / "reference_config.json")
     snapshot_path = project / "research" / "public_snapshot"
@@ -248,6 +248,39 @@ cells = [
           f"{economic['ci_high']:.2%}; one-sided p = {economic['one_sided_p']:.3f}).")
     """),
     markdown("""
+    ### Experience-weighted stakes by year
+    This exploratory replay uses the original model's picks, prices and cost assumptions.
+    Take the smaller of the two fighters' prior UFC bout counts with recorded statistics.
+    The stake starts at half the base amount and rises by one tenth of the base amount
+    per bout, through ten bouts. The full test and both calendar years are shown together.
+    """),
+    code("""
+    original_forecasts = predictions[predictions.model_type.eq(primary)]
+    _, sizing_ledger, _ = sizing.replay_sizing(
+        original_forecasts, analysis, config, flat_stake=config["cash_budget"],
+        threshold=protocol["threshold"], entry_cost=config["cost_per_share"],
+        rules=("Flat stake", sizing.EXPERIENCE_RULE),
+    )
+    results_by_period = {}
+    for rule, entries in sizing_ledger.groupby("sizing_rule"):
+        years = entries.groupby(entries.fight_date.str[:4])
+        periods = {"Full backtest": entries, **dict(iter(years))}
+        results_by_period[rule] = {}
+        for label, period in periods.items():
+            results_by_period[rule][label] = {
+                "first": period.fight_date.min(), "last": period.fight_date.max(),
+                **finance.return_metrics(period, config),
+            }
+    comparison = pd.DataFrame([
+        {"Rule": rule, "Period": label, "Settled bets": result["settled"],
+         "Cash committed": result["initial_cash_outlay"], "Net P&L": result["net_profit"],
+         "ROI": result["estimate"], "Card-bootstrap SE": result["se"]}
+        for rule, periods in results_by_period.items() for label, result in periods.items()
+    ])
+    display(comparison.round(4))
+    assert np.isclose(results_by_period["Flat stake"]["Full backtest"]["net_profit"], economic["net_profit"])
+    """),
+    markdown("""
     ## 5. Robustness and limitations
     The friction grid changes the eligible side and whether the rule buys. The tighter quote policy
     changes which records can be used. Year-by-year outcomes describe time variation and are not
@@ -292,6 +325,7 @@ cells = [
     scores.to_csv(output / "reproduced_forecast_scores.csv", index=False)
     ledger.to_csv(output / "reproduced_ledger.csv", index=False)
     runs.write_json(output / "reproduced_economic.json", economic)
+    runs.write_json(output / "reproduced_experience_returns.json", results_by_period)
     print("Verified the same reference forecasts and economic totals.")
     print("Wrote scores, ledger, and economic results in work/notebook_outputs.")
     """),
