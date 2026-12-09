@@ -1,13 +1,11 @@
 # Research & Results
 
-[Project home](../README.md) · [Code](../code/) · [Data Used](data_used/)
+[Project home](../README.md) · [Main Code](../code/) · [Data Used](data_used/)
 
 ## Presentation and notebook
 
-- [Download the four-slide PowerPoint](https://raw.githubusercontent.com/mpc4900/ufc-edge-model/HEAD/research/deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pptx)
-- [View the matching PDF](deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pdf)
-- [Executed notebook](deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.ipynb)
-- [Complete submission ZIP](deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.zip)
+[Final submission downloads](https://github.com/mpc4900/ufc-edge-model/releases/tag/submission) has the four-slide PowerPoint,
+matching PDF, executed notebook, complete submission ZIP, and Main Code ZIP.
 
 ## Results
 

@@ -7,9 +7,9 @@ Quantitative Methods and Data Analysis in Finance · American University
 For our class project, we asked whether stats from earlier UFC fights
 could help predict winners or find an edge against Polymarket after costs.
 
-[Live website](https://ufc-edge-research.streamlit.app/) · [Download PowerPoint](https://raw.githubusercontent.com/mpc4900/ufc-edge-model/HEAD/research/deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pptx) · [Read the PDF](research/deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pdf)
+[Final submission downloads](https://github.com/mpc4900/ufc-edge-model/releases/tag/submission) · [Live website](https://ufc-edge-research.streamlit.app/) · [Main PowerPoint](https://github.com/mpc4900/ufc-edge-model/releases/download/submission/Main-PowerPoint.pptx) · [PDF](https://github.com/mpc4900/ufc-edge-model/releases/download/submission/Main-PowerPoint.pdf)
 
-- **[Code](code/)** shows where the app starts, where each factor is calculated, and what to edit.
+- **[Main Code](code/)** shows where the app starts, where each factor is calculated, and what to edit.
 - **[Data Used](research/data_used/)** lists the source files and the exact tables used in the backtest.
 - **[Research & Results](research/)** has the backtest, methodology, and executed notebook.
 

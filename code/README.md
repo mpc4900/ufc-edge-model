@@ -1,6 +1,9 @@
-# Code
+# Main Code
 
 [Project home](../README.md) · [Data Used](../research/data_used/) · [Research & Results](../research/)
+
+[Download Main Code ZIP](https://github.com/mpc4900/ufc-edge-model/releases/download/submission/Main-Code.zip) for
+the Python files, saved model, data, and setup instructions in one folder.
 
 Start with [`app.py`](../app.py). It loads the saved run, sets up the
 sidebar, and opens the page you choose.

@@ -1,5 +1,9 @@
 # Course handoff and sharing
 
+[Final submission downloads](https://github.com/mpc4900/ufc-edge-model/releases/tag/submission) has the website, GitHub,
+and a direct link to each file. The shorter download names are for convenience.
+The [course-named ZIP](https://raw.githubusercontent.com/mpc4900/ufc-edge-model/HEAD/research/deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.zip) uses the required submission filename.
+
 The submission ZIP contains the editable presentation, matching PDF, executed
 notebook, research code, frozen data and output tables. The notebook opens
 with Data, Method and Reflection. Review the reflection and add your own
@@ -13,7 +17,8 @@ links to the public app, original data, presentation, and reproduction instructi
 ## Colab and Drive
 
 1. Create a folder named **Cohen Matthew Cherwin Oliver Project** in Drive.
-   Upload the submission ZIP, PDF, PowerPoint, and notebook to that folder.
+   Upload the ZIP and the course-named PDF, PowerPoint, and notebook found
+   under `research/deliverables` inside it.
 2. Extract a copy of the ZIP so the professor can browse the research data
    and source code online. In Colab, open the notebook and follow the
    supplied ZIP setup in its first code cell.

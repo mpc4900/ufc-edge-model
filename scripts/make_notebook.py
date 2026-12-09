@@ -74,7 +74,8 @@ cells = [
     Use Python 3.12 and Matplotlib 3.11.2.
 
     **Colab:** upload the supplied project ZIP to the Drive folder
-    `MyDrive/Cohen Matthew Cherwin Oliver Project` under its supplied filename. Select a
+    `MyDrive/Cohen Matthew Cherwin Oliver Project`. The setup accepts both `Full-Submission.zip`
+    and `Cohen Matthew Cherwin Oliver Project.zip`. Select a
     Python 3.12 CPU runtime, such as Colab's 2026.07 runtime. Run the setup below to mount
     Drive, extract the inputs under `/content`, and install the pinned library versions.
     The classroom analysis re-runs from that ZIP and does not call the source APIs.
@@ -96,10 +97,13 @@ cells = [
 
     if drive is not None:
         drive.mount("/content/drive")
-        archive = Path("/content/drive/MyDrive") / stem / (stem + ".zip")
+        drive_folder = Path("/content/drive/MyDrive") / stem
+        archive = drive_folder / (stem + ".zip")
+        if not archive.is_file():
+            archive = drive_folder / "Full-Submission.zip"
         project = Path("/content/ufc_edge_research")
         if not archive.is_file():
-            raise FileNotFoundError(f"Upload {stem}.zip to the named Drive folder.")
+            raise FileNotFoundError(f"Upload {stem}.zip or Full-Submission.zip to the named Drive folder.")
         with ZipFile(archive) as package:
             package.extractall(project)
         os.chdir(project)
