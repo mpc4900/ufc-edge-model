@@ -81,7 +81,7 @@ Run `python -m ufc_research.context_study` to fit and replay the follow-up.
   carried metrics from another chronological estimator. Current fighter totals
   and a 12-row starter notebook were unsuitable for historical predictions.
   The old app, workbook scripts, and model files are on the
-  [original branch](https://github.com/mpc4900/ufc-edge-model/tree/main).
+  [original branch](https://github.com/mpc4900/ufc-edge-model/tree/archive).
   The live Backtest uses the [saved UFC 330 paper records](earlier_backtest/)
   for its comparison with the earlier project. Local workbooks with the two
   expected sheets exist, but the shipped model's exact workbook and training

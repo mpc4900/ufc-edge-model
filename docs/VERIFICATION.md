@@ -91,5 +91,5 @@ ZIP contains the executed notebook, both slide formats and the source data.
 All 26 tests passed.
 
 The [public Streamlit Community Cloud app](https://ufc-edge-research.streamlit.app/)
-runs from the research branch. A signed-out browser loaded Fight cards,
+runs from `main`. A signed-out browser loaded Fight cards,
 Factors and the same Backtest results. Run analysis kept operator actions disabled.

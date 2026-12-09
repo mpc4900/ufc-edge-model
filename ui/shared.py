@@ -81,7 +81,7 @@ def reference_manifest(folder):
 
 def source_link(run, path):
     commit = run["manifest"]["code_commit"]
-    return f"{SOURCE_URL}/blob/{commit or 'codex/ufc-research-website'}/{path}"
+    return f"{SOURCE_URL}/blob/{commit or 'HEAD'}/{path}"
 
 
 def navigate(page, **query):

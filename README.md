@@ -7,7 +7,7 @@ Quantitative Methods and Data Analysis in Finance · American University
 For our class project, we asked whether stats from earlier UFC fights
 could help predict winners or find an edge against Polymarket after costs.
 
-[Live website](https://ufc-edge-research.streamlit.app/) · [Download PowerPoint](https://raw.githubusercontent.com/mpc4900/ufc-edge-model/codex/ufc-research-website/research/deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pptx) · [Read the PDF](research/deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pdf)
+[Live website](https://ufc-edge-research.streamlit.app/) · [Download PowerPoint](https://raw.githubusercontent.com/mpc4900/ufc-edge-model/HEAD/research/deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pptx) · [Read the PDF](research/deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pdf)
 
 - **[Code](code/)** shows where the app starts, where each factor is calculated, and what to edit.
 - **[Data Used](research/data_used/)** lists the source files and the exact tables used in the backtest.
@@ -36,4 +36,4 @@ Open [the local site](http://127.0.0.1:8501). Start with **Fight cards**,
 then open **Factors** to see the inputs or **Backtest** to compare the two
 years. [Website tour](docs/DEMO.md) · [Run and deploy instructions](docs/RUNNING.md)
 
-The [original UFC Edge Ledger](https://github.com/mpc4900/ufc-edge-model/tree/main) is archived on the `main` branch.
+The [original UFC Edge Ledger](https://github.com/mpc4900/ufc-edge-model/tree/archive) is preserved on the `archive` branch.

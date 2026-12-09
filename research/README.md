@@ -4,7 +4,7 @@
 
 ## Presentation and notebook
 
-- [Download the four-slide PowerPoint](https://raw.githubusercontent.com/mpc4900/ufc-edge-model/codex/ufc-research-website/research/deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pptx)
+- [Download the four-slide PowerPoint](https://raw.githubusercontent.com/mpc4900/ufc-edge-model/HEAD/research/deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pptx)
 - [View the matching PDF](deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pdf)
 - [Executed notebook](deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.ipynb)
 - [Complete submission ZIP](deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.zip)

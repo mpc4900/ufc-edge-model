@@ -44,7 +44,7 @@ For a current forecast, use the official future event ID in
 
 Open the [Streamlit workspace](https://share.streamlit.io/) and choose
 **Create app**. Set the repository to `mpc4900/ufc-edge-model`, the branch to
-`codex/ufc-research-website`, and the entry point to `app.py`.
+`main`, and the entry point to `app.py`.
 Choose Python 3.12 and leave operator controls unset. Open **Backtest**
 and **Factors** in a signed-out browser to verify public access.
 [Streamlit's deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)

@@ -32,7 +32,7 @@ LINE = "DCE3ED"
 SOFT = "CEDAF0"
 FONT = "Arial"
 ASSETS = ROOT / "ui" / "assets"
-CODE_URL = "https://github.com/mpc4900/ufc-edge-model/tree/codex/ufc-research-website"
+CODE_URL = "https://github.com/mpc4900/ufc-edge-model"
 
 
 def color(hex_code):

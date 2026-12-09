@@ -169,7 +169,7 @@ def published_details(run):
                             f"[See the same card in the new backtest]({url}).")
             st.caption(f"The earlier model's separate forecast test reported {pct(earlier['forecast_accuracy'], 2)} winner accuracy "
                        f"on {earlier['forecast_fights']} bouts. It measured picks. The paper-ledger ROI came from {earlier['positions']} settlements.")
-            st.link_button("Original paper records", f"{SOURCE_URL}/blob/main/seed_prediction_log.csv")
+            st.link_button("Original paper records", f"{SOURCE_URL}/blob/archive/seed_prediction_log.csv")
         else:
             st.info("The earlier model card and paper ledger are available in the project repository.")
     with st.expander("Published flat-stake run and robustness"):
