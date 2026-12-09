@@ -8,6 +8,7 @@ Matthew Cohen and Oliver Cherwin · American University
 - [Backtest 1–20](backtest.py)
 - [PowerPoint](https://github.com/mpc4900/ufc-edge-model/releases/download/final/PowerPoint.pptx) · [PDF](https://github.com/mpc4900/ufc-edge-model/releases/download/final/PowerPoint.pdf)
 - [Research](research/)
+- [Project data](https://github.com/mpc4900/ufc-edge-model/releases/download/final/Project-Data.zip)
 - [Checklist](CHECKLIST.md)
 
 ```bash
