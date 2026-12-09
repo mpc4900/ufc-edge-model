@@ -1,19 +1,7 @@
-# UFC Edge Research
+# Original UFC Edge Ledger
 
-Matthew Cohen and Oliver Cherwin
-
-Quantitative Methods and Data Analysis in Finance · American University
-
-Our class project compares pre-fight UFC statistics with Polymarket prices
-and tests a paper strategy using historical fights.
-
-- **[Live website](https://ufc-edge-research.streamlit.app/)** opens the fight cards, Factors, and Backtest.
-- **[Code](https://github.com/mpc4900/ufc-edge-model/tree/codex/ufc-research-website/code)** explains where to start and what each Python file does.
-- **[Data Used](https://github.com/mpc4900/ufc-edge-model/tree/codex/ufc-research-website/research/data_used)** lists the exact source files and backtest tables.
-- **[Research & Results](https://github.com/mpc4900/ufc-edge-model/tree/codex/ufc-research-website/research)** has the model, backtest results, and notebook.
-- **[Current project README](https://github.com/mpc4900/ufc-edge-model/tree/codex/ufc-research-website#readme)** explains how to run the website.
-
-**Presentation** · [Download the four-slide PowerPoint](https://raw.githubusercontent.com/mpc4900/ufc-edge-model/codex/ufc-research-website/research/deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pptx) · [View the PDF](https://github.com/mpc4900/ufc-edge-model/blob/codex/ufc-research-website/research/deliverables/Cohen%20Matthew%20Cherwin%20Oliver%20Project.pdf)
+This branch preserves the original project. For the final notebook,
+website, data, and slides, open the [current UFC Edge Research project](https://github.com/mpc4900/ufc-edge-model).
 
 <details>
 <summary>Earlier UFC Edge Ledger documentation</summary>
