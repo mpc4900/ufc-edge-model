@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pandas as pd
 from streamlit.testing.v1 import AppTest
 
-from ui import dashboard
+import app as dashboard
 from ufc_research.features import FEATURES
 from ufc_research.sources import ROOT
 
@@ -20,9 +20,9 @@ def test_live_failure_preserves_successful_quotes_and_isolates_sessions():
     book = pd.DataFrame([{"bout_id": "official-bout", "ask_a": 0.58, "ask_b": 0.44,
                           "status_a": "available", "status_b": "available",
                           "observed_a": now.isoformat(), "observed_b": now.isoformat()}])
-    app = AppTest.from_file(ROOT / "app.py", default_timeout=35)
+    app = AppTest.from_string("from app import main\nmain()", default_timeout=35)
     app.query_params["mode"] = "current"
-    second = AppTest.from_file(ROOT / "app.py", default_timeout=35)
+    second = AppTest.from_string("from app import main\nmain()", default_timeout=35)
     with (patch.object(dashboard, "now_utc", return_value=now),
           patch.object(dashboard, "current_cards", return_value=[card]),
           patch.object(dashboard.live, "forecast_upcoming", return_value=forecast),
@@ -64,7 +64,7 @@ def test_historical_card_shows_main_event_and_draw_without_changing_forecasts():
 
 
 def test_legacy_paper_ledger_matches_old_workbook_headline():
-    from ui.diagnostics import earlier_backtest
+    from app import earlier_backtest
 
     result = earlier_backtest(ROOT)
     assert result["positions"] == 9 and result["events"] == 1
@@ -74,7 +74,7 @@ def test_legacy_paper_ledger_matches_old_workbook_headline():
 
 
 def test_calibration_bands_count_the_fighter_picked_on_each_side():
-    from ui.diagnostics import calibration_diagnostic
+    from app import calibration_diagnostic
 
     data = pd.DataFrame({"model_type": ["logistic"] * 4, "common_test": [True, True, True, False],
                          "probability_a": [.61, .37, .64, .63],

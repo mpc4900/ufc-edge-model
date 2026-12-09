@@ -69,16 +69,13 @@ cells = [
     """),
     markdown("""
     ## Setup and the frozen reference
-    **Local:** extract the supplied ZIP, install the pinned `research-requirements.txt`,
-    and run this notebook from the extracted project root or its deliverables subfolder.
+    **Local:** clone or download the GitHub project. Install the pinned `research-requirements.txt`
+    and run this notebook from the project root or its deliverables folder.
     Use Python 3.12 and Matplotlib 3.11.2.
 
-    **Colab:** upload the supplied project ZIP to the Drive folder
-    `MyDrive/Cohen Matthew Cherwin Oliver Project`. The setup accepts both `Full-Submission.zip`
-    and `Cohen Matthew Cherwin Oliver Project.zip`. Select a
-    Python 3.12 CPU runtime, such as Colab's 2026.07 runtime. Run the setup below to mount
-    Drive, extract the inputs under `/content`, and install the pinned library versions.
-    The classroom analysis re-runs from that ZIP and does not call the source APIs.
+    **Colab:** select a Python 3.12 CPU runtime and run the setup cell.
+    It downloads the `final` GitHub tag and installs the pinned libraries.
+    The analysis uses the bundled historical data.
     """),
     code("""
     import importlib.metadata
@@ -87,25 +84,18 @@ cells = [
     from pathlib import Path
     import subprocess
     import sys
-    from zipfile import ZipFile
-
-    stem = "Cohen Matthew Cherwin Oliver Project"
     try:
-        from google.colab import drive
+        from google import colab
     except ImportError:
-        drive = None
+        colab = None
 
-    if drive is not None:
-        drive.mount("/content/drive")
-        drive_folder = Path("/content/drive/MyDrive") / stem
-        archive = drive_folder / (stem + ".zip")
-        if not archive.is_file():
-            archive = drive_folder / "Full-Submission.zip"
-        project = Path("/content/ufc_edge_research")
-        if not archive.is_file():
-            raise FileNotFoundError(f"Upload {stem}.zip or Full-Submission.zip to the named Drive folder.")
-        with ZipFile(archive) as package:
-            package.extractall(project)
+    if colab is not None:
+        project = Path("/content/ufc_edge_research_final")
+        if not project.exists():
+            subprocess.run([
+                "git", "clone", "--depth", "1", "--branch", "final",
+                "https://github.com/mpc4900/ufc-edge-model.git", str(project),
+            ], check=True)
         os.chdir(project)
         subprocess.run(
             [sys.executable, "-m", "pip", "install", "-q", "-r", "research-requirements.txt",
@@ -117,7 +107,7 @@ cells = [
         project = next((folder for folder in (here, *here.parents)
                         if (folder / "research" / "runs" / "reference.json").is_file()), None)
         if project is None:
-            raise FileNotFoundError("Run from the extracted project directory.")
+            raise FileNotFoundError("Run from the downloaded GitHub project directory.")
 
     sys.path.insert(0, str(project))
     import numpy as np
