@@ -32,3 +32,5 @@ the saved run. [Browse all raw files](../public_snapshot/) · [Snapshot manifest
 The [additional factor study](../prefight/) uses pre-UFC records and
 sourced fight-week reports. The slides report the original UFCStats model
 and its paper backtest.
+
+[UFC 335 live quote capture](../../ui/assets/market-quote-example.json) · December 7, 2026 illustration on Slide 4.

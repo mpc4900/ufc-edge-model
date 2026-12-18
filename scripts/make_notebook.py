@@ -39,18 +39,19 @@ cells = [
     """),
     markdown("""
     ## Reflection
-    - **Finding and collecting:** UFCStats sent a browser check to the data client, and the
-      December 2 archive was unavailable. A pinned UFCStats mirror let the reconstruction proceed.
-    - **Importing:** Older Polymarket outcomes used surnames, and some UFCStats cards were renamed.
-      We required full names in the rule text for short labels, checked dates and IDs, and kept
-      unmatched cases for audit.
-    - **Analyzing:** Separate probabilities, indicative entry prices and terminal payouts were
-      necessary to avoid mixing forecasts, fills and settlements. The chronological model cards
-      and direct cash reconciliation exposed those differences.
-    - **Presenting:** We used one paired test sample and a clear cash return interval. With more
-      time, we would collect time-stamped asks, depths, fee schedules and a prospective fan-demand proxy.
-    - **Authors' reflection:** Matthew and Oliver can add their own first-person reflections on
-      the check-ins and presenting the work. The items above describe observed project work.
+    - **Collecting.** UFCStats put a browser check in front of our data download, and the
+      December 2 archive was unavailable. We rebuilt the sample from a pinned mirror.
+      Next time, we'd save a dated copy of each source response and its checksum as we collect it.
+    - **Importing.** Some contracts listed only a surname, and some UFCStats cards appeared
+      twice under different names. We checked both fighters, the card date, and the outcome
+      IDs. We'd start with a match log that records why we accepted or excluded each contract.
+    - **Analyzing.** To calculate a paper return, we had to track the forecast, entry price,
+      assumed cost, and verified payout separately. Next time, we'd collect time-stamped asks,
+      available size, and fees as the markets trade and reserve later cards to test any
+      changes to the staking rule.
+    - **Presenting.** The winner forecasts and the paper returns use different counts because
+      the model can pass on a fight. We'd show the fight and position counts beside each
+      result and put the favorite-versus-underdog comparison next to the flat-stake return.
     """),
     markdown("""
     # Can public UFC fighter statistics beat Polymarket prices?
@@ -242,8 +243,85 @@ cells = [
           f"{economic['ci_high']:.2%}; one-sided p = {economic['one_sided_p']:.3f}).")
     """),
     markdown("""
+    ### Market favorite benchmark
+
+    The favorite is the fighter with the higher pre-fight Polymarket price. At an equal
+    price, the benchmark buys side A, as on the website. Model positions in tied markets
+    appear separately. The table compares the original flat-stake model with buying the
+    favorite on exactly the same fights where the model placed a bet and the payout was
+    verified. Both rules use the same cash budget and assumed friction. Positions with
+    unsupported payouts are counted as selections and excluded from cash returns.
+
+    We also apply the website's rule of buying the favorite on every verified fight in
+    the common forecast test. The model can pass on those fights, so the number of
+    settled bets and the cash committed can differ in that comparison.
+    """),
+    code("""
+    def favorite_paper_profit(fights):
+        favorite_a = fights.price_a.ge(fights.price_b)
+        price = fights.price_a.where(favorite_a, fights.price_b)
+        payout = fights.payout_a.where(favorite_a, fights.payout_b)
+        all_in_price = price + config["cost_per_share"]
+        return config["cash_budget"] * (payout / all_in_price - 1)
+
+    positions = ledger.loc[ledger.decision.eq("POSITION")].copy()
+    favorite_a = positions.price_a.ge(positions.price_b)
+    chose_favorite = positions.selected_side.eq("a").eq(favorite_a)
+    positions["Model backed"] = np.select(
+        [positions.price_a.eq(positions.price_b), chose_favorite],
+        ["Tied market", "Favorite"], default="Underdog",
+    )
+    settled_mask = positions.settlement_status.eq("settled")
+    positions.loc[settled_mask, "favorite_pnl"] = favorite_paper_profit(positions.loc[settled_mask])
+
+    def compare_positions(label, group):
+        paid = group.loc[group.settlement_status.eq("settled")]
+        cash = paid.initial_cash_outlay.sum()
+        model_profit = paid.net_profit.sum()
+        favorite_profit = paid.favorite_pnl.sum()
+        return {
+            "Model backed": label,
+            "Positions": len(group),
+            "Settled": len(paid),
+            "Cash per strategy ($)": cash,
+            "Model P&L ($)": model_profit,
+            "Favorite P&L ($)": favorite_profit,
+            "Model ROI (%)": 100 * model_profit / cash if cash else None,
+            "Favorite ROI (%)": 100 * favorite_profit / cash if cash else None,
+        }
+
+    side_breakdown = [compare_positions(side, rows) for side, rows in positions.groupby("Model backed")]
+    total = compare_positions("All model positions", positions)
+    display(pd.DataFrame([*side_breakdown, total]).set_index("Model backed").round(2))
+    assert total["Positions"] == economic["positions"] and total["Settled"] == economic["settled"]
+    assert np.isclose(total["Model P&L ($)"], economic["net_profit"])
+    assert positions.loc[settled_mask, "favorite_pnl"].notna().all()
+
+    underdogs = positions["Model backed"].eq("Underdog").sum()
+    print(f"The model backed {underdogs} underdogs in {len(positions)} positions "
+          f"({underdogs / len(positions):.1%}).")
+
+    common = predictions.loc[predictions.model_type.eq(primary) & predictions.common_test]
+    payouts = finance.market_resolutions(analysis)[["bout_id", "payout_a", "payout_b", "resolution_status"]]
+    common = common.merge(payouts, on="bout_id", validate="one_to_one")
+    common = common.loc[common.resolution_status.eq("verified")]
+    market_profit = favorite_paper_profit(common).sum()
+    market_cash = len(common) * config["cash_budget"]
+    common_model = ledger.loc[ledger.bout_id.isin(common.bout_id)]
+    common_returns = finance.return_metrics(common_model, config, inference=False)
+    print(f"Across {len(common)} verified common test fights, buying the favorite returned "
+          f"{market_profit / market_cash:.2%} on ${market_cash:,.0f}. The model settled "
+          f"{common_returns['settled']} bets and returned {common_returns['estimate']:.2%} "
+          f"on ${common_returns['initial_cash_outlay']:,.0f}.")
+    """),
+    markdown("""
     ### Experience-weighted stakes by year
-    This exploratory replay uses the original model's picks, prices and cost assumptions.
+    We saved the flat-stake strategy as the primary test before adding experience-weighted
+    stakes and minimum win-probability floors. Both changes reuse the same held-out fights.
+    The results from those changes are exploratory. A later holdout would give us a fresh
+    test of either rule.
+
+    This replay uses the original model's picks, prices and cost assumptions.
     Take the smaller of the two fighters' prior UFC bout counts with recorded statistics.
     The stake starts at half the base amount and rises by one tenth of the base amount
     per bout, through ten bouts. The full test and both calendar years are shown together.
@@ -320,6 +398,16 @@ cells = [
     ledger.to_csv(output / "reproduced_ledger.csv", index=False)
     runs.write_json(output / "reproduced_economic.json", economic)
     runs.write_json(output / "reproduced_experience_returns.json", results_by_period)
+    runs.write_json(output / "reproduced_favorite_comparison.json", {
+        "positions_by_side": side_breakdown,
+        "total": total,
+        "common_test": {
+            "fights": len(common),
+            "favorite_profit": float(market_profit),
+            "favorite_cash": float(market_cash),
+            "model": common_returns,
+        },
+    })
     print("Verified the same reference forecasts and economic totals.")
     print("Wrote scores, ledger, and economic results in work/notebook_outputs.")
     """),
